@@ -10,21 +10,51 @@ public class ClinicWorkflow {
 
         System.out.println("\n===== CLINIC MAIN FLOW =====");
 
-        // 1. Create patient
-        Patient patient = new Patient(
-            "P001",
-            "Juan Dela Cruz",
-            "juan",
-            "juan@example.com",
-            "09123456789",
-            "demo-password-hash",
-            "20 years old",
-            "Regular Patient"
-        );
+        // 1. Create all patient types
+        Patient[] patients = {
+            new RegularPatient(
+                "P001", "Juan Dela Cruz", "juan",
+                "juan@example.com", "09123456789",
+                "demo-password-hash", "20 years old"
+            ),
 
-        System.out.println("\nPatient registered: " + patient.getFullName());
+            new SeniorCitizenPatient(
+                "P002", "Pedro Santos", "pedro",
+                "pedro@example.com", "09123456780",
+                "demo-password-hash", "65 years old"
+            ),
 
-        // 2. Select medical service
+            new PregnantPatient(
+                "P003", "Maria Reyes", "maria",
+                "maria@example.com", "09123456781",
+                "demo-password-hash", "Pregnant"
+            ),
+
+            new PWDPatient(
+                "P004", "Ana Cruz", "ana",
+                "ana@example.com", "09123456782",
+                "demo-password-hash", "PWD"
+            )
+        };
+
+        // 2. Display patient types and queue priorities
+        System.out.println("\n===== PATIENT QUEUE PRIORITIES =====");
+
+        for (Patient p : patients) {
+            System.out.println(
+                p.getClass().getSimpleName()
+                + " - " + p.getFullName()
+                + " - Queue Priority: "
+                + (p.hasQueuePriority() ? "YES" : "NO")
+            );
+        }
+
+        // 3. Select patient for appointment
+        Patient patient = patients[0];
+
+        System.out.println("\nPatient selected: " + patient.getFullName());
+
+        // 4. Select medical service
         MedicalService service = new MedicalService(
             "MS001",
             "General Consultation",
@@ -33,7 +63,7 @@ public class ClinicWorkflow {
 
         System.out.println("Selected service: " + service.getName());
 
-        // 3. Set clinic schedule
+        // 5. Set clinic schedule
         ClinicSchedule schedule = new ClinicSchedule();
 
         LocalDate appointmentDate = LocalDate.now()
@@ -41,7 +71,7 @@ public class ClinicWorkflow {
 
         LocalTime appointmentTime = LocalTime.of(9, 0);
 
-        // 4. Create and book appointment
+        // 6. Create and book appointment
         Appointment appointment = new Appointment(
             "A001",
             patient,
@@ -60,7 +90,7 @@ public class ClinicWorkflow {
         System.out.println("Time: " + appointment.getTime());
         System.out.println("Status: " + appointment.getStatus());
 
-        // 5. Create queue entry
+        // 7. Create queue entry
         QueueEntry queueEntry = new QueueEntry(
             1,
             1,
@@ -78,7 +108,7 @@ public class ClinicWorkflow {
         System.out.println("Queue Status: " + queueEntry.getStatus());
         System.out.println("Waiting Estimate: " + queueEntry.getWaitingEstimate());
 
-        // 6. Add patient to queue record
+        // 8. Add patient to queue record
         patient.addQueueEntry(queueEntry);
 
         System.out.println("\n===== MAIN FLOW COMPLETED =====");

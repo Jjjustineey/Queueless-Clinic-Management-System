@@ -1,19 +1,20 @@
-Description 
+**Description**
 
 The QueueLess Clinic Management System uses the existing User class as its base class to identify and organize shared information and behaviors among different user types.
 
 The User class contains common attributes such as ID, full name, username, email, mobile number, password hash, and user role. It also provides shared methods for retrieving user information, matching login identities, and validating required inputs.
 
-Inheritance Structure
+**Inheritance Structure**
 
 | Base Class | Subclass |
+| --- | --- |
 | User | Patient |
 | User | ClinicStaff |
 | ClinicStaff | Doctor |
 
-Shared Attributes and Behaviors
+**Shared Attributes and Behaviors**
 
-Shared Attributes:
+**Shared Attributes:**
 - ID
 - Full name
 - Username
@@ -22,12 +23,12 @@ Shared Attributes:
 - Password hash
 - User role
 
-Shared Behaviors:
+**Shared Behaviors:**
 - Getters for user information
 - Login identity matching
 - Required input validation
 
-Implementation
+**Implementation**
 
 The Patient and ClinicStaff classes inherit from User. The Doctor class inherits from ClinicStaff.
 
@@ -35,7 +36,7 @@ Each subclass maintains its own specific attributes and responsibilities. Patien
 
 The User base class does not depend on any specific subclass.
 
-Result
+**Result**
 
 The existing inheritance structure allows the system to reuse common attributes and behaviors, reduce code duplication, and improve maintainability.
 

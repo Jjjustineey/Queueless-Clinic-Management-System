@@ -167,6 +167,24 @@ public class CoreClassesTest {
                         "sam_lee", "sam@example.com", "09170000002", "hash", "Info", "Regular"))));
     }
 
+    private static void testPatientFactory() {
+        Patient regular = PatientFactory.create("p1", "Alex Morgan", "alex", "alex@example.com", "09170000001", "hash", "Info", "Regular Patient");
+        Patient pregnant = PatientFactory.create("p2", "Sam Lee", "sam", "sam@example.com", "09170000002", "hash", "Info", "Pregnant");
+        Patient senior = PatientFactory.create("p3", "Pat Doe", "pat", "pat@example.com", "09170000003", "hash", "Info", "Senior Citizen");
+        Patient pwd = PatientFactory.create("p4", "Jamie Roe", "jamie", "jamie@example.com", "09170000004", "hash", "Info", "PWD");
+        Patient guardian = PatientFactory.create("p5", "Taylor Kim", "taylor", "taylor@example.com", "09170000005", "hash", "Info", "Legal Guardian");
+
+        check("PatientFactory creates RegularPatient with standard priority",
+                regular instanceof RegularPatient && regular.getQueuePriority() == 0);
+        check("PatientFactory creates PregnantPatient with priority",
+                pregnant instanceof PregnantPatient && pregnant.getQueuePriority() == 1);
+        check("PatientFactory creates SeniorCitizenPatient with priority",
+                senior instanceof SeniorCitizenPatient && senior.getQueuePriority() == 1);
+        check("PatientFactory creates PWDPatient with priority",
+                pwd instanceof PWDPatient && pwd.getQueuePriority() == 1);
+        check("PatientFactory creates LegalGuardianPatient with standard priority",
+                guardian instanceof LegalGuardianPatient && guardian.getQueuePriority() == 0);
+    }
     private static void testPatientRecord() {
         PatientRecord record = new PatientRecord("r1", "Initial details");
         record.updatePatientInformation("Updated details");
@@ -254,6 +272,7 @@ public class CoreClassesTest {
         testAppointment();
         testAppointmentStatus();
         testPatient();
+        testPatientFactory();
         testPatientRecord();
         testClinicStaff();
         testDoctor();

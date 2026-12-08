@@ -10,20 +10,32 @@ public class ClinicWorkflow {
 
         System.out.println("\n===== CLINIC MAIN FLOW =====");
 
-        // 1. Create patient
-        Patient patient = new Patient(
-            "P001",
-            "Juan Dela Cruz",
-            "juan",
-            "juan@example.com",
-            "09123456789",
-            "demo-password-hash",
-            "20 years old",
-            "Regular Patient"
-        );
+        // 1. Create all supported patient types and show their overridden queue priority.
+        Patient[] patientTypes = {
+            PatientFactory.create("P001", "Juan Dela Cruz", "juan",
+                    "juan@example.com", "09123456789", "demo-password-hash",
+                    "20 years old", "Regular Patient"),
+            PatientFactory.create("P002", "Mia Santos", "mia",
+                    "mia@example.com", "09123456780", "demo-password-hash",
+                    "Patient profile", "Pregnant"),
+            PatientFactory.create("P003", "Rosa Cruz", "rosa",
+                    "rosa@example.com", "09123456781", "demo-password-hash",
+                    "Patient profile", "Senior Citizen"),
+            PatientFactory.create("P004", "Noel Reyes", "noel",
+                    "noel@example.com", "09123456782", "demo-password-hash",
+                    "Patient profile", "PWD"),
+            PatientFactory.create("P005", "Ana Lee", "ana",
+                    "ana@example.com", "09123456783", "demo-password-hash",
+                    "Patient profile", "Legal Guardian")
+        };
 
-        System.out.println("\nPatient registered: " + patient.getFullName());
+        for (Patient patientType : patientTypes) {
+            System.out.println("Patient type: " + patientType.getCategory()
+                    + " | queue priority: " + patientType.getQueuePriority());
+        }
 
+        Patient patient = patientTypes[0];
+        System.out.println("\nBooking main-flow appointment for: " + patient.getFullName());
         // 2. Select medical service
         MedicalService service = new MedicalService(
             "MS001",

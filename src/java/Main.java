@@ -327,6 +327,22 @@ public class Main {
         return null;
     }
 
+    static Patient patientForUser(Map<String, Object> user, String category) {
+        String info = "Age: " + s(user.get("age")) + ", sex: " + s(user.get("sex"));
+        return PatientFactory.create(
+            s(user.get("id")), s(user.get("fullName")), s(user.get("username")),
+            s(user.get("email")), s(user.get("mobile")), s(user.get("password")),
+            info, category
+        );
+    }
+
+    static Patient walkInPatient(String id, String name, String category) {
+        return PatientFactory.create(
+            id, name, id, id + "@walkin.invalid", "not-provided", "not-stored",
+            "Walk-in patient", category
+        );
+    }
+
     static Map<String, Object> safeUser(Map<String, Object> u) {
         return obj(
             "id", u.get("id"),
@@ -849,10 +865,12 @@ public class Main {
                     int age = integerField(b, "age", 0, 130);
                     String sex = required(b, "sex");
                     String category = required(b, "category");
+                    Patient patientType = patientForUser(u, category);
 
                     u.put("age", age);
                     u.put("sex", sex);
                     u.put("category", category);
+                    u.put("priority", patientType.getQueuePriority());
                     u.put("registered", true);
 
                     save();
@@ -968,6 +986,7 @@ public class Main {
                     }
 
                     int q = ((Number) db.get("nextQueue")).intValue();
+                    Patient patientType = patientForUser(u, s(u.get("category")));
                     db.put("nextQueue", q + 1);
 
                     Map<String, Object> a = obj(
@@ -982,6 +1001,7 @@ public class Main {
                         "service", service,
                         "date", d,
                         "time", t,
+                        "priority", patientType.getQueuePriority(),
                         "queue", q,
                         "status", "Waiting",
                         "doctor", "To be assigned",
@@ -1219,13 +1239,15 @@ public class Main {
                         }
 
                         int q = ((Number) db.get("nextQueue")).intValue();
+                        String walkInId = "walkin-" + UUID.randomUUID();
+                        Patient patientType = walkInPatient(walkInId, patient, s(b.get("category")));
                         db.put("nextQueue", q + 1);
 
                         Map<String, Object> nw = obj(
                             "id", UUID.randomUUID().toString(),
-                            "patientId", "walkin-" + UUID.randomUUID(),
+                            "patientId", walkInId,
                             "patientName", patient,
-                            "category", s(b.get("category")),
+                            "category", patientType.getCategory(),
                             "age", s(b.get("age")),
                             "sex", s(b.get("sex")),
                             "mobile", s(b.get("mobile")),
@@ -1233,6 +1255,7 @@ public class Main {
                             "service", a.get("service"),
                             "date", a.get("date"),
                             "time", a.get("time"),
+                            "priority", patientType.getQueuePriority(),
                             "queue", q,
                             "status", "Waiting",
                             "doctor", "To be assigned",
@@ -1310,14 +1333,16 @@ public class Main {
                         return;
                     }
 
+                    String walkInId = "walkin-" + UUID.randomUUID();
+                    Patient patientType = walkInPatient(walkInId, name, s(b.get("category")));
                     int q = ((Number) db.get("nextQueue")).intValue();
                     db.put("nextQueue", q + 1);
 
                     Map<String, Object> a = obj(
                         "id", UUID.randomUUID().toString(),
-                        "patientId", "walkin-" + UUID.randomUUID(),
+                        "patientId", walkInId,
                         "patientName", name,
-                        "category", s(b.get("category")),
+                        "category", patientType.getCategory(),
                         "age", s(b.get("age")),
                         "sex", s(b.get("sex")),
                         "mobile", s(b.get("mobile")),
@@ -1325,6 +1350,7 @@ public class Main {
                         "service", s(b.get("service")),
                         "date", LocalDate.now().toString(),
                         "time", LocalTime.now().toString(),
+                        "priority", patientType.getQueuePriority(),
                         "queue", q,
                         "status", "Waiting",
                         "doctor", "To be assigned",

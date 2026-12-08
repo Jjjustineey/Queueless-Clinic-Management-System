@@ -21,6 +21,7 @@ public class Patient extends User {
     public String getPatientInfo() { return patientInfo; }
     public String getCategory() { return category; }
     public PatientRecord getPatientRecord() { return patientRecord; }
+    public int getQueuePriority() { return 0; }
     public List<Appointment> getAppointments() {
         return Collections.unmodifiableList(appointments);
     }

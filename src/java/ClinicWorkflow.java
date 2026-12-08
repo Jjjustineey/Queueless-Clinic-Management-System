@@ -14,10 +14,8 @@ public class ClinicWorkflow {
 
     public void run() {
         if (started) {
-            System.out.println("The clinic flow is already running. Use Staff View to check its status.");
-            return;
+            throw new IllegalStateException("The clinic flow is already running. Use Staff View to check its status.");
         }
-        started = true;
 
         System.out.println("\n===== CLINIC MAIN FLOW =====");
         Patient[] patientTypes = {
@@ -74,6 +72,7 @@ public class ClinicWorkflow {
                 1, 1, QueueStatus.WAITING, "1 Hour", patient, appointment);
         appointment.assignQueueEntry(queueEntry);
         patient.addQueueEntry(queueEntry);
+        started = true;
 
         System.out.println("Appointment booked for " + patient.getFullName()
                 + " with " + doctor.getFullName() + ".");
@@ -86,7 +85,7 @@ public class ClinicWorkflow {
     }
 
     public String staffView() {
-        if (!started) return "No clinic records are loaded. Run the main flow first.";
+        if (!started) throw new IllegalStateException("No clinic records are loaded. Run the main flow first.");
 
         StringBuilder view = new StringBuilder();
         view.append("===== STAFF VIEW =====\n")
@@ -114,18 +113,26 @@ public class ClinicWorkflow {
     }
 
     public String callNext() {
-        if (!started || queueEntry == null) return "Run the main flow before calling a patient.";
-        if (queueEntry.getStatus() != QueueStatus.WAITING) return "There are no waiting patients.";
+        if (!started || queueEntry == null) throw new IllegalStateException("Run the main flow before calling a patient.");
+        if (queueEntry.getStatus() == QueueStatus.CHECKING) {
+            throw new IllegalStateException("The patient is already being checked.");
+        }
+        if (queueEntry.getStatus() != QueueStatus.WAITING) {
+            throw new IllegalStateException("There are no waiting patients to call.");
+        }
         queueEntry.startChecking();
         return "Called Q" + queueEntry.getQueueNumber() + " for checking.";
     }
 
     public String completeConsultation() {
         if (!started || appointment == null || queueEntry == null) {
-            return "Run the main flow before completing a consultation.";
+            throw new IllegalStateException("Run the main flow before completing a consultation.");
+        }
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED) {
+            throw new IllegalStateException("This appointment has already been completed.");
         }
         if (queueEntry.getStatus() != QueueStatus.CHECKING) {
-            return "Call the waiting patient before completing the consultation.";
+            throw new IllegalStateException("Call the waiting patient before completing the consultation.");
         }
         appointment.updateStatus(AppointmentStatus.COMPLETED);
         patientRecord.addAppointment(appointment);

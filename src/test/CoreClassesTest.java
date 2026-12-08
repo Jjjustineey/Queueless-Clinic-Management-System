@@ -175,15 +175,15 @@ public class CoreClassesTest {
         Patient guardian = PatientFactory.create("p5", "Taylor Kim", "taylor", "taylor@example.com", "09170000005", "hash", "Info", "Legal Guardian");
 
         check("PatientFactory creates RegularPatient with standard priority",
-                regular instanceof RegularPatient && regular.getQueuePriority() == 0);
+                regular.getClass() == RegularPatient.class && regular.getQueuePriority() == 0);
         check("PatientFactory creates PregnantPatient with priority",
-                pregnant instanceof PregnantPatient && pregnant.getQueuePriority() == 1);
+                pregnant.getClass() == PregnantPatient.class && pregnant.getQueuePriority() == 1);
         check("PatientFactory creates SeniorCitizenPatient with priority",
-                senior instanceof SeniorCitizenPatient && senior.getQueuePriority() == 1);
+                senior.getClass() == SeniorCitizenPatient.class && senior.getQueuePriority() == 1);
         check("PatientFactory creates PWDPatient with priority",
-                pwd instanceof PWDPatient && pwd.getQueuePriority() == 1);
+                pwd.getClass() == PWDPatient.class && pwd.getQueuePriority() == 1);
         check("PatientFactory creates LegalGuardianPatient with standard priority",
-                guardian instanceof LegalGuardianPatient && guardian.getQueuePriority() == 0);
+                guardian.getClass() == LegalGuardianPatient.class && guardian.getQueuePriority() == 0);
     }
     private static void testPatientRecord() {
         PatientRecord record = new PatientRecord("r1", "Initial details");

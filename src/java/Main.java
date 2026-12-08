@@ -145,7 +145,7 @@ public class Main {
                 "admin@clinic.local",
                 "09170000000",
                 "admin123",
-                "staff"
+                "admin"
             );
 
             addUser(
@@ -154,7 +154,7 @@ public class Main {
                 "doctor@clinic.local",
                 "09170000001",
                 "doctor123",
-                "staff"
+                "doctor"
             );
 
             save();
@@ -196,6 +196,7 @@ public class Main {
         String pass,
         String role
     ) {
+        role = normalizeRole(role);
         Map<String, Object> u = obj(
             "id", UUID.randomUUID().toString(),
             "fullName", name,
@@ -333,12 +334,37 @@ public class Main {
             "username", u.get("username"),
             "email", u.get("email"),
             "mobile", u.get("mobile"),
-            "role", u.get("role")
+            "role", normalizeRole(s(u.get("role")))
         );
     }
 
+    static String normalizeRole(String role) {
+        if (role == null) return "";
+        return switch (role.trim().toLowerCase(Locale.ROOT)) {
+            case "patient" -> "patient";
+            case "admin", "staff", "clinic_staff", "clinic-staff" -> "admin";
+            case "doctor" -> "doctor";
+            default -> "";
+        };
+    }
+
+    static boolean patient(Map<String, Object> u) {
+        return u != null && normalizeRole(s(u.get("role"))).equals("patient");
+    }
+
+    static boolean legacyStaffRole(String role) {
+        String value = role == null ? "" : role.trim().toLowerCase(Locale.ROOT);
+        return value.equals("staff") || value.equals("clinic_staff")
+            || value.equals("clinic-staff");
+    }
+
     static boolean staff(Map<String, Object> u) {
-        return u != null && s(u.get("role")).equals("staff");
+        String role = u == null ? "" : normalizeRole(s(u.get("role")));
+        return role.equals("admin") || role.equals("doctor");
+    }
+
+    static boolean admin(Map<String, Object> u) {
+        return u != null && s(u.get("role")).trim().equalsIgnoreCase("admin");
     }
 
     static Map<String, Object> appointmentById(String id) {
@@ -401,6 +427,7 @@ public class Main {
 
                 if (
                     (path.equals("/api/auth/signup") && !method.equals("POST"))
+                    || (path.equals("/api/auth/staff-signup") && !method.equals("POST"))
                     || (path.equals("/api/auth/login") && !method.equals("POST"))
                     || (path.equals("/api/auth/logout") && !method.equals("POST"))
                     || (path.equals("/api/auth/me") && !method.equals("GET"))
@@ -438,6 +465,10 @@ public class Main {
                         path.equals("/api/staff/patients")
                         && !method.equals("GET")
                     )
+                    || (
+                        path.equals("/api/staff/users")
+                        && !method.equals("POST")
+                    )
                 ) {
                     send(x, 405, obj("error", "Method not allowed."));
                     return;
@@ -448,7 +479,11 @@ public class Main {
                     path.equals("/api/auth/signup")
                     && method.equals("POST")
                 ) {
-                    String role = "patient";
+                    String role = normalizeRole(s(b.get("role")));
+                    if (!role.equals("patient")) {
+                        send(x, 403, obj("error", "Staff accounts must be created by an administrator."));
+                        return;
+                    }
 
                     String fullName = s(b.get("fullName")).trim();
                     String username = s(b.get("username")).trim();
@@ -513,13 +548,71 @@ public class Main {
                     return;
                 }
 
+                // STAFF SIGNUP: AN EXISTING ADMIN MUST AUTHORIZE THE ROLE GRANT.
+                if (path.equals("/api/auth/staff-signup") && method.equals("POST")) {
+                    String role = normalizeRole(s(b.get("role")));
+                    if (!role.equals("admin") && !role.equals("doctor")) {
+                        send(x, 400, obj("error", "Choose Admin or Doctor for a staff account."));
+                        return;
+                    }
+
+                    String adminIdentity = s(b.get("adminIdentity")).trim();
+                    String adminPassword = s(b.get("adminPassword"));
+                    boolean authorized = false;
+                    for (Object item : list(db.get("users"))) {
+                        Map<String, Object> existing = map(item);
+                        boolean identityMatches = s(existing.get("email")).equalsIgnoreCase(adminIdentity)
+                            || s(existing.get("mobile")).equals(adminIdentity)
+                            || s(existing.get("username")).equalsIgnoreCase(adminIdentity);
+                        if (admin(existing) && identityMatches
+                                && verifyPassword(existing, adminPassword)) {
+                            authorized = true;
+                            break;
+                        }
+                    }
+                    if (!authorized) {
+                        send(x, 403, obj("error", "Valid Admin credentials are required to create staff accounts."));
+                        return;
+                    }
+
+                    String fullName = s(b.get("fullName")).trim();
+                    String username = s(b.get("username")).trim();
+                    String email = s(b.get("email")).trim().toLowerCase(Locale.ROOT);
+                    String mobile = s(b.get("mobile")).trim();
+                    String password = s(b.get("password"));
+                    validateAccountFields(fullName, username, email, mobile,
+                        password, s(b.get("confirmPassword")));
+
+                    for (Object item : list(db.get("users"))) {
+                        Map<String, Object> existing = map(item);
+                        if (email.equalsIgnoreCase(s(existing.get("email")))
+                                || mobile.equals(s(existing.get("mobile")))
+                                || username.equalsIgnoreCase(s(existing.get("username")))) {
+                            send(x, 409, obj("error", "Email, mobile number, or username is already registered."));
+                            return;
+                        }
+                    }
+
+                    Map<String, Object> created = addUser(
+                        fullName, username, email, mobile, password, role
+                    );
+                    activity(role.equals("admin") ? "Admin account created" : "Doctor account created");
+                    save();
+                    send(x, 201, obj("user", safeUser(created)));
+                    return;
+                }
+
                 // LOGIN
                 if (
                     path.equals("/api/auth/login")
                     && method.equals("POST")
                 ) {
                     String identity = s(b.get("identity")).toLowerCase();
-                    String role = s(b.get("role"));
+                    String role = normalizeRole(s(b.get("role")));
+                    if (role.isBlank()) {
+                        send(x, 400, obj("error", "Choose a valid account role."));
+                        return;
+                    }
 
                     Map<String, Object> found = null;
 
@@ -533,7 +626,9 @@ public class Main {
                                 || s(v.get("username")).equalsIgnoreCase(identity)
                             )
                             && verifyPassword(v, s(b.get("password")))
-                            && s(v.get("role")).equals(role)
+                            && (normalizeRole(s(v.get("role"))).equals(role)
+                                || legacyStaffRole(s(v.get("role")))
+                                    && (role.equals("admin") || role.equals("doctor")))
                         ) {
                             found = v;
                             break;
@@ -547,6 +642,12 @@ public class Main {
                             obj("error", "Incorrect login details or account type.")
                         );
                         return;
+                    }
+
+                    if (legacyStaffRole(s(found.get("role")))) {
+                        // Older records used "staff" without an Admin/Doctor distinction.
+                        // The role selected at login gives that record its explicit role.
+                        found.put("role", role);
                     }
 
                     String token = UUID.randomUUID().toString();
@@ -689,12 +790,58 @@ public class Main {
                     return;
                 }
 
+                // ADMIN-ONLY STAFF ACCOUNT CREATION
+                if (path.equals("/api/staff/users") && method.equals("POST")) {
+                    if (!admin(u)) {
+                        send(x, 403, obj("error", "Administrator access only."));
+                        return;
+                    }
+
+                    String role = normalizeRole(s(b.get("role")));
+                    if (!role.equals("admin") && !role.equals("doctor")) {
+                        send(x, 400, obj("error", "Choose Admin or Doctor for a staff account."));
+                        return;
+                    }
+
+                    String fullName = s(b.get("fullName")).trim();
+                    String username = s(b.get("username")).trim();
+                    String email = s(b.get("email")).trim().toLowerCase(Locale.ROOT);
+                    String mobile = s(b.get("mobile")).trim();
+                    String password = s(b.get("password"));
+                    validateAccountFields(
+                        fullName,
+                        username,
+                        email,
+                        mobile,
+                        password,
+                        s(b.get("confirmPassword"))
+                    );
+
+                    for (Object item : list(db.get("users"))) {
+                        Map<String, Object> existing = map(item);
+                        if (email.equalsIgnoreCase(s(existing.get("email")))
+                                || mobile.equals(s(existing.get("mobile")))
+                                || username.equalsIgnoreCase(s(existing.get("username")))) {
+                            send(x, 409, obj("error", "Email, mobile number, or username is already registered."));
+                            return;
+                        }
+                    }
+
+                    Map<String, Object> created = addUser(
+                        fullName, username, email, mobile, password, role
+                    );
+                    activity(role.equals("admin") ? "Admin account created" : "Doctor account created");
+                    save();
+                    send(x, 201, obj("user", safeUser(created)));
+                    return;
+                }
+
                 // PATIENT PROFILE - SAVE
                 if (
                     path.equals("/api/patient/profile")
                     && method.equals("POST")
                 ) {
-                    if (!s(u.get("role")).equals("patient")) {
+                    if (!patient(u)) {
                         send(x, 403, obj("error", "Patient access only."));
                         return;
                     }
@@ -731,7 +878,7 @@ public class Main {
                     path.equals("/api/patient/profile")
                     && method.equals("GET")
                 ) {
-                    if (!s(u.get("role")).equals("patient")) {
+                    if (!patient(u)) {
                         send(x, 403, obj("error", "Patient access only."));
                         return;
                     }
@@ -759,7 +906,7 @@ public class Main {
                     path.equals("/api/appointments")
                     && method.equals("POST")
                 ) {
-                    if (!s(u.get("role")).equals("patient")) {
+                    if (!patient(u)) {
                         send(x, 403, obj("error", "Patient access only."));
                         return;
                     }
@@ -967,7 +1114,7 @@ public class Main {
                     long totalPatients = list(db.get("users"))
                         .stream()
                         .filter(
-                            z -> s(map(z).get("role")).equals("patient")
+                            z -> patient(map(z))
                         )
                         .count();
 
@@ -1215,7 +1362,7 @@ public class Main {
                     for (Object z : list(db.get("users"))) {
                         Map<String, Object> v = map(z);
 
-                        if (s(v.get("role")).equals("patient")) {
+                        if (patient(v)) {
                             p.add(
                                 obj(
                                     "id", v.get("id"),

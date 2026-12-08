@@ -13,8 +13,9 @@ public class ClinicStaff extends User {
                           UserRole role) {
         super(id, fullName, username, email, mobile, passwordHash,
                 Objects.requireNonNull(role, "role must not be null"));
-        if (role != UserRole.CLINIC_STAFF && role != UserRole.DOCTOR) {
-            throw new IllegalArgumentException("ClinicStaff role must be CLINIC_STAFF or DOCTOR");
+        if (role != UserRole.ADMIN && role != UserRole.CLINIC_STAFF
+                && role != UserRole.DOCTOR) {
+            throw new IllegalArgumentException("ClinicStaff role must be ADMIN, CLINIC_STAFF, or DOCTOR");
         }
         this.staffId = required(staffId, "staffId");
     }

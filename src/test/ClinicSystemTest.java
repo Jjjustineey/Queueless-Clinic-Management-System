@@ -17,10 +17,10 @@ public class ClinicSystemTest {
         check("Malformed date rejected", !Main.validSlot("not-a-date", "08:00"));
 
         // Clinic schedule checks: only listed hourly start times are permitted.
-        String[] allowed = {"08:00", "09:00", "10:00", "13:00", "14:00", "15:00", "16:00"};
+        String[] allowed = {"08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"};
         for (String time : allowed) check("Allowed appointment time " + time, Main.validSlot("2026-11-30", time));
-        check("11:00 lunch slot rejected", !Main.validSlot("2026-11-30", "11:00"));
-        check("12:00 rejected", !Main.validSlot("2026-11-30", "12:00"));
+        check("11:00 morning slot accepted", Main.validSlot("2026-11-30", "11:00"));
+        check("12:00 lunch slot rejected", !Main.validSlot("2026-11-30", "12:00"));
         check("12:30 lunch time rejected", !Main.validSlot("2026-11-30", "12:30"));
         check("17:00 outside appointment start times rejected", !Main.validSlot("2026-11-30", "17:00"));
         check("Minutes not on an hourly slot rejected", !Main.validSlot("2026-11-30", "08:30"));

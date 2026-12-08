@@ -88,13 +88,13 @@ public class CoreClassesTest {
         check("ClinicSchedule accepts configured weekday slot",
                 schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(8, 0))
                 && !schedule.isAvailable(LocalDate.of(2026, 11, 28), LocalTime.of(8, 0))
-                && !schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(11, 0)));
+                && schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(11, 0)));
         expectThrows("ClinicSchedule rejects invalid clinic hours", IllegalArgumentException.class,
                 () -> new ClinicSchedule("Weekdays", LocalTime.of(17, 0),
-                        LocalTime.of(8, 0), "11:00-13:00", "09:00"));
+                        LocalTime.of(8, 0), "12:00-13:00", "09:00"));
         expectThrows("ClinicSchedule rejects slots during lunch", IllegalArgumentException.class,
                 () -> new ClinicSchedule("Weekdays", LocalTime.of(8, 0),
-                        LocalTime.of(17, 0), "11:00-13:00", "11:00"));
+                        LocalTime.of(17, 0), "12:00-13:00", "12:00"));
         expectThrows("ClinicSchedule rejects malformed lunch break", IllegalArgumentException.class,
                 () -> new ClinicSchedule("Weekdays", LocalTime.of(8, 0),
                         LocalTime.of(17, 0), "lunch", "09:00"));

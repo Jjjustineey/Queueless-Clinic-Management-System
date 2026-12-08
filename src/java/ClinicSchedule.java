@@ -11,7 +11,7 @@ public class ClinicSchedule {
 
     public ClinicSchedule() {
         this("Monday-Friday", LocalTime.of(8, 0), LocalTime.of(17, 0),
-                "11:00-13:00", "08:00,09:00,10:00,13:00,14:00,15:00,16:00");
+                "12:00-13:00", "08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00");
     }
 
     public ClinicSchedule(String operatingDays, LocalTime openingTime,
@@ -45,7 +45,7 @@ public class ClinicSchedule {
 
     public void validateAppointmentSlot(LocalDate date, LocalTime time) {
         if (!isAvailable(date, time)) {
-            throw new IllegalArgumentException("Appointments are available Monday-Friday at 8:00, 9:00, 10:00, 13:00, 14:00, 15:00, or 16:00 only");
+            throw new IllegalArgumentException("Appointments are available Monday-Friday at 8:00, 9:00, 10:00, 11:00 AM, or 1:00, 2:00, 3:00, or 4:00 PM only");
         }
     }
 

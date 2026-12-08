@@ -367,6 +367,7 @@ public class Main {
                     LocalTime.of(8, 0),
                     LocalTime.of(9, 0),
                     LocalTime.of(10, 0),
+                    LocalTime.of(11, 0),
                     LocalTime.of(13, 0),
                     LocalTime.of(14, 0),
                     LocalTime.of(15, 0),
@@ -782,7 +783,7 @@ public class Main {
                             400,
                             obj(
                                 "error",
-                                "Choose Monday to Friday, 8:00 AM-5:00 PM. 11:00 AM-12:00 PM is lunch break."
+                                "Choose a weekday slot: 8:00, 9:00, 10:00, or 11:00 AM; or 1:00, 2:00, 3:00, or 4:00 PM. Lunch is 12:00-1:00 PM."
                             )
                         );
                         return;

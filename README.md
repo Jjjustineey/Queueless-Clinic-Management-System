@@ -1,4 +1,4 @@
-﻿# QueueLess Clinic Management System
+# QueueLess Clinic Management System
 
 **Course:** IT211  
 **Section:** BSIT 2-3  
@@ -39,6 +39,17 @@ Start the application:
 ~~~powershell
 java -cp out Main
 ~~~
+
+### Choosing an appointment schedule
+
+The default schedule is `ClinicSchedule` (weekdays, 8:00 AM–5:00 PM). Choose another rule at startup without changing application code:
+
+~~~powershell
+java -Dappointment.slot.policy=ExtendedHoursClinicSchedule -cp out Main
+java -Dappointment.slot.policy=SaturdayClinicSchedule -cp out Main
+~~~
+
+To add a schedule, put a no-argument class that implements `AppointmentSlotPolicy` on the classpath, then set `appointment.slot.policy` to its class name.
 
 **Note:** Make sure **Main** is the correct entry-point class containing the **main()** method. If the project uses a separate Java HTTP server, start the appropriate server class instead.
 

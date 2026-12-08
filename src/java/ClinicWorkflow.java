@@ -47,7 +47,7 @@ public class ClinicWorkflow {
         System.out.println("Selected service: " + service.getName());
 
         // 3. Set clinic schedule
-        AppointmentSlotPolicy schedule = new ClinicSchedule();
+        AppointmentSlotPolicy schedule = AppointmentSlotPolicies.createConfigured();
 
         LocalDate appointmentDate = LocalDate.now()
             .with(TemporalAdjusters.next(DayOfWeek.MONDAY));

@@ -33,7 +33,7 @@ public class Main {
 
     static Map<String, Object> db = new LinkedHashMap<>();
     static final Map<String, String> sessions = new ConcurrentHashMap<>();
-    static final AppointmentSlotPolicy APPOINTMENT_SLOT_POLICY = new ClinicSchedule();
+    static final AppointmentSlotPolicy APPOINTMENT_SLOT_POLICY = AppointmentSlotPolicies.createConfigured();
 
     @SuppressWarnings("unchecked")
     static Map<String, Object> map(Object o) {

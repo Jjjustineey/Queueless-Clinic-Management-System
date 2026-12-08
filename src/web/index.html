@@ -117,12 +117,8 @@
 
                 <div class="hero-actions">
 
-                    <button
-                        class="btn btn-primary"
-                        onclick="showAuth('signup')"
-                    >
-                        Get started <span>→</span>
-                    </button>
+                    <button class="btn btn-primary" onclick="openPortal('patient')">Patient Portal</button>
+                    <button class="btn btn-outline" onclick="openPortal('staff')">Staff Portal</button>
 
                     <button
                         class="btn btn-text"
@@ -597,9 +593,12 @@
             <!-- STAFF NAVIGATION -->
             <div id="sideStaff" class="side-links hidden">
 
-                <small class="side-caption">
-                    WORKSPACE
+                <small id="staffCaption" class="side-caption">ADMIN WORKSPACE
                 </small>
+
+                <button id="staffUsersNav" onclick="staffPage('users')" data-page="users">
+                    <span>Staff Accounts</span>
+                </button>
 
                 <button onclick="staffPage('dashboard')" data-page="dashboard">
                     ▦ <span>Dashboard</span>

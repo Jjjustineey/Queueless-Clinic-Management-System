@@ -33,6 +33,7 @@ public class Main {
 
     static Map<String, Object> db = new LinkedHashMap<>();
     static final Map<String, String> sessions = new ConcurrentHashMap<>();
+    static final AppointmentSlotPolicy APPOINTMENT_SLOT_POLICY = new ClinicSchedule();
 
     @SuppressWarnings("unchecked")
     static Map<String, Object> map(Object o) {
@@ -399,24 +400,16 @@ public class Main {
         return s(o);
     }
 
+    static int queuePriority(QueuePriorityPolicy policy) {
+        return policy.getQueuePriority();
+    }
+
     static boolean validSlot(String d, String t) {
+        if (d == null || t == null) return false;
         try {
-            LocalDate day = LocalDate.parse(d);
-            LocalTime time = LocalTime.parse(t);
-
-            return day.getDayOfWeek().getValue() <= 5
-                && List.of(
-                    LocalTime.of(8, 0),
-                    LocalTime.of(9, 0),
-                    LocalTime.of(10, 0),
-                    LocalTime.of(11, 0),
-                    LocalTime.of(13, 0),
-                    LocalTime.of(14, 0),
-                    LocalTime.of(15, 0),
-                    LocalTime.of(16, 0)
-                ).contains(time);
-
-        } catch (DateTimeParseException e) {
+            return APPOINTMENT_SLOT_POLICY.isAvailable(
+                    LocalDate.parse(d), LocalTime.parse(t));
+        } catch (DateTimeParseException exception) {
             return false;
         }
     }
@@ -870,7 +863,7 @@ public class Main {
                     u.put("age", age);
                     u.put("sex", sex);
                     u.put("category", category);
-                    u.put("priority", patientType.getQueuePriority());
+                    u.put("priority", queuePriority(patientType));
                     u.put("registered", true);
 
                     save();
@@ -1001,7 +994,7 @@ public class Main {
                         "service", service,
                         "date", d,
                         "time", t,
-                        "priority", patientType.getQueuePriority(),
+                        "priority", queuePriority(patientType),
                         "queue", q,
                         "status", "Waiting",
                         "doctor", "To be assigned",
@@ -1255,7 +1248,7 @@ public class Main {
                             "service", a.get("service"),
                             "date", a.get("date"),
                             "time", a.get("time"),
-                            "priority", patientType.getQueuePriority(),
+                            "priority", queuePriority(patientType),
                             "queue", q,
                             "status", "Waiting",
                             "doctor", "To be assigned",
@@ -1350,7 +1343,7 @@ public class Main {
                         "service", s(b.get("service")),
                         "date", LocalDate.now().toString(),
                         "time", LocalTime.now().toString(),
-                        "priority", patientType.getQueuePriority(),
+                        "priority", queuePriority(patientType),
                         "queue", q,
                         "status", "Waiting",
                         "doctor", "To be assigned",

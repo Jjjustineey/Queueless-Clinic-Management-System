@@ -36,7 +36,7 @@ public class CoreClassesTest {
                 "09170000000", "hash", "Patient details", "Regular Patient");
     }
 
-    private static ClinicSchedule schedule() {
+    private static AppointmentSlotPolicy schedule() {
         return new ClinicSchedule();
     }
 
@@ -85,7 +85,7 @@ public class CoreClassesTest {
     }
 
     private static void testClinicSchedule() {
-        ClinicSchedule schedule = schedule();
+        AppointmentSlotPolicy schedule = schedule();
         check("ClinicSchedule accepts configured weekday slot",
                 schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(8, 0))
                 && !schedule.isAvailable(LocalDate.of(2026, 11, 28), LocalTime.of(8, 0))
@@ -101,6 +101,28 @@ public class CoreClassesTest {
                         LocalTime.of(17, 0), "lunch", "09:00"));
     }
 
+    private static void testPolicyInterfaces() {
+        QueuePriorityPolicy alternatePriority = () -> 7;
+        check("Queue priority is consumed through QueuePriorityPolicy",
+                Main.queuePriority(alternatePriority) == 7);
+
+        int[] validationCalls = {0};
+        AppointmentSlotPolicy alternateSchedule = new AppointmentSlotPolicy() {
+            @Override
+            public boolean isAvailable(LocalDate date, LocalTime time) {
+                return true;
+            }
+
+            @Override
+            public void validateAppointmentSlot(LocalDate date, LocalTime time) {
+                validationCalls[0]++;
+            }
+        };
+        Appointment appointment = new Appointment("policy-a1", patient(), null,
+                alternateSchedule, LocalDate.of(2026, 11, 28), LocalTime.NOON, false);
+        check("Appointment accepts and calls an injected AppointmentSlotPolicy",
+                validationCalls[0] == 1 && appointment.getSlotPolicy() == alternateSchedule);
+    }
     private static void testAppointment() {
         Patient patient = patient();
         Appointment appointment = appointment(patient);
@@ -186,9 +208,10 @@ public class CoreClassesTest {
 
         for (int index = 0; index < patients.length; index++) {
             Patient patient = patients[index];
+            QueuePriorityPolicy priorityPolicy = patient;
             check("Same priority operation works for " + categories[index],
                     patient.getClass() == expectedTypes[index]
-                    && patient.getQueuePriority() == expectedPriorities[index]);
+                    && priorityPolicy.getQueuePriority() == expectedPriorities[index]);
         }
     }
 
@@ -276,6 +299,7 @@ public class CoreClassesTest {
         testUserRole();
         testMedicalService();
         testClinicSchedule();
+        testPolicyInterfaces();
         testAppointment();
         testAppointmentStatus();
         testPatient();

@@ -30,8 +30,9 @@ public class ClinicWorkflow {
         };
 
         for (Patient patientType : patientTypes) {
+            QueuePriorityPolicy priorityPolicy = patientType;
             System.out.println("Patient type: " + patientType.getCategory()
-                    + " | queue priority: " + patientType.getQueuePriority());
+                    + " | queue priority: " + priorityPolicy.getQueuePriority());
         }
 
         Patient patient = patientTypes[0];
@@ -46,7 +47,7 @@ public class ClinicWorkflow {
         System.out.println("Selected service: " + service.getName());
 
         // 3. Set clinic schedule
-        ClinicSchedule schedule = new ClinicSchedule();
+        AppointmentSlotPolicy schedule = new ClinicSchedule();
 
         LocalDate appointmentDate = LocalDate.now()
             .with(TemporalAdjusters.next(DayOfWeek.MONDAY));

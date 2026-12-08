@@ -11,7 +11,7 @@ public class Appointment {
     private final boolean walkIn;
     private final Patient patient;
     private final MedicalService medicalService;
-    private final ClinicSchedule clinicSchedule;
+    private final AppointmentSlotPolicy slotPolicy;
     private Doctor doctor;
     private QueueEntry queueEntry;
 
@@ -26,18 +26,18 @@ public class Appointment {
     // Constructor with default appointment status
     public Appointment(String appointmentId, Patient patient,
                        MedicalService medicalService,
-                       ClinicSchedule clinicSchedule,
+                       AppointmentSlotPolicy slotPolicy,
                        LocalDate date, LocalTime time,
                        boolean walkIn) {
 
-        this(appointmentId, patient, medicalService, clinicSchedule,
+        this(appointmentId, patient, medicalService, slotPolicy,
                 date, time, AppointmentStatus.UPCOMING, walkIn);
     }
 
     // Main constructor with validation
     public Appointment(String appointmentId, Patient patient,
                        MedicalService medicalService,
-                       ClinicSchedule clinicSchedule,
+                       AppointmentSlotPolicy slotPolicy,
                        LocalDate date, LocalTime time,
                        AppointmentStatus status, boolean walkIn) {
 
@@ -58,11 +58,11 @@ public class Appointment {
         this.walkIn = walkIn;
         this.patient = patient;
         this.medicalService = medicalService;
-        this.clinicSchedule = clinicSchedule;
+        this.slotPolicy = slotPolicy;
 
         // Validate clinic schedule if provided
-        if (clinicSchedule != null) {
-            clinicSchedule.validateAppointmentSlot(date, time);
+        if (slotPolicy != null) {
+            slotPolicy.validateAppointmentSlot(date, time);
         }
     }
 
@@ -95,8 +95,8 @@ public class Appointment {
         return medicalService;
     }
 
-    public ClinicSchedule getClinicSchedule() {
-        return clinicSchedule;
+    public AppointmentSlotPolicy getSlotPolicy() {
+        return slotPolicy;
     }
 
     public Doctor getDoctor() {

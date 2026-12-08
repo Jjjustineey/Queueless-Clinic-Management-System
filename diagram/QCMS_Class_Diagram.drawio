@@ -50,14 +50,7 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="assoc_appt_schedule" edge="1" parent="1" source="appointment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=none;strokeColor=#52677A;fontSize=12;labelBackgroundColor=#FFFFFF;" target="schedule" value="clinicSchedule [0..1]">
-                    <mxGeometry relative="1" x="0.5379" y="-1" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="1450" y="910"/>
-                            <mxPoint x="1450" y="225"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
+                <mxCell id="assoc_appt_schedule" edge="1" parent="1" source="appointment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=none;strokeColor=#52677A;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_slot" value="slotPolicy [0..1]"><mxGeometry relative="1" as="geometry"/></mxCell>
                 <mxCell id="assoc_appt_doctor" edge="1" parent="1" source="appointment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=none;strokeColor=#52677A;fontSize=12;labelBackgroundColor=#FFFFFF;" target="doctor" value="doctor [0..1]">
                     <mxGeometry relative="1" x="0.5" y="-1" as="geometry">
                         <Array as="points">
@@ -156,7 +149,7 @@
                 <mxCell id="user" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#E8F1FA;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;User&lt;/b&gt;&lt;hr&gt;- id: String&lt;br&gt;- fullName: String&lt;br&gt;- username: String&lt;br&gt;- email: String&lt;br&gt;- mobile: String&lt;br&gt;- passwordHash: String&lt;br&gt;- role: UserRole&lt;hr&gt;+ matchesLoginIdentity(identity): boolean" vertex="1">
                     <mxGeometry height="280" width="350" x="50" y="130" as="geometry"/>
                 </mxCell>
-                <mxCell id="patient" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#E8F1FA;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Patient&lt;/b&gt;&lt;hr&gt;- patientInfo: String&lt;br&gt;- category: String&lt;br&gt;- patientRecord: PatientRecord&lt;br&gt;- appointments: List&lt;br&gt;- queueEntries: List&lt;hr&gt;+ registerInformation(info, category)&lt;br&gt;+ manageProfile(info, category)&lt;br&gt;+ attachPatientRecord(record)&lt;br&gt;+ bookAppointment(appointment)&lt;br&gt;+ cancelEligibleAppointment(appointment)&lt;br&gt;~ addQueueEntry(entry)&lt;br&gt;+ viewHistory(): List" vertex="1">
+                <mxCell id="patient" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#E8F1FA;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Patient&lt;/b&gt;&lt;hr&gt;- patientInfo: String&lt;br&gt;- category: String&lt;br&gt;- patientRecord: PatientRecord&lt;br&gt;- appointments: List&lt;br&gt;- queueEntries: List&lt;hr&gt;+ getQueuePriority(): int&lt;br&gt;+ registerInformation(info, category)&lt;br&gt;+ manageProfile(info, category)&lt;br&gt;+ attachPatientRecord(record)&lt;br&gt;+ bookAppointment(appointment)&lt;br&gt;+ cancelEligibleAppointment(appointment)&lt;br&gt;~ addQueueEntry(entry)&lt;br&gt;+ viewHistory(): List" vertex="1">
                     <mxGeometry height="360" width="350" x="50" y="520" as="geometry"/>
                 </mxCell>
                 <mxCell id="record" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#E8F1FA;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;PatientRecord&lt;/b&gt;&lt;hr&gt;- recordId: String&lt;br&gt;- patientInformation: String&lt;br&gt;- appointmentHistory: String&lt;br&gt;- appointments: List&lt;hr&gt;+ updatePatientInformation(info)&lt;br&gt;+ addAppointment(appointment)" vertex="1">
@@ -177,7 +170,7 @@
                 <mxCell id="schedule" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#F2F2F2;strokeColor=#888888;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;ClinicSchedule&lt;/b&gt;&lt;hr&gt;- operatingDays: String&lt;br&gt;- openingTime: LocalTime&lt;br&gt;- closingTime: LocalTime&lt;br&gt;- lunchBreak: String&lt;br&gt;- availableSlots: String&lt;hr&gt;+ isAvailable(date, time): boolean&lt;br&gt;+ validateAppointmentSlot(date, time)" vertex="1">
                     <mxGeometry height="250" width="360" x="1480" y="100" as="geometry"/>
                 </mxCell>
-                <mxCell id="appointment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#DDEBF7;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Appointment&lt;/b&gt;&lt;hr&gt;- appointmentId: String&lt;br&gt;- date: LocalDate&lt;br&gt;- time: LocalTime&lt;br&gt;- status: AppointmentStatus&lt;br&gt;- walkIn: boolean&lt;br&gt;- patient: Patient&lt;br&gt;- medicalService: MedicalService&lt;br&gt;- clinicSchedule: ClinicSchedule&lt;br&gt;- doctor: Doctor&lt;br&gt;- queueEntry: QueueEntry&lt;hr&gt;+ book()&lt;br&gt;+ updateStatus(status)&lt;br&gt;+ cancel() / complete()&lt;br&gt;+ markNoShow() / reassign()&lt;br&gt;+ assignDoctor(doctor)&lt;br&gt;+ assignQueueEntry(entry)" vertex="1">
+                <mxCell id="appointment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#DDEBF7;strokeColor=#5B8DB8;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Appointment&lt;/b&gt;&lt;hr&gt;- appointmentId: String&lt;br&gt;- date: LocalDate&lt;br&gt;- time: LocalTime&lt;br&gt;- status: AppointmentStatus&lt;br&gt;- walkIn: boolean&lt;br&gt;- patient: Patient&lt;br&gt;- medicalService: MedicalService&lt;br&gt;- slotPolicy: AppointmentSlotPolicy&lt;br&gt;- doctor: Doctor&lt;br&gt;- queueEntry: QueueEntry&lt;hr&gt;+ book()&lt;br&gt;+ updateStatus(status)&lt;br&gt;+ cancel() / complete()&lt;br&gt;+ markNoShow() / reassign()&lt;br&gt;+ assignDoctor(doctor)&lt;br&gt;+ assignQueueEntry(entry)&lt;br&gt;+ getSlotPolicy(): AppointmentSlotPolicy" vertex="1">
                     <mxGeometry height="410" width="410" x="950" y="690" as="geometry"/>
                 </mxCell>
                 <mxCell id="apptstatus" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;" value="&amp;lt;&amp;lt;enum&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;AppointmentStatus&lt;/b&gt;&lt;hr&gt;UPCOMING&lt;br&gt;COMPLETED&lt;br&gt;CANCELLED&lt;br&gt;RE_ASSIGNED&lt;br&gt;NO_SHOW" vertex="1">
@@ -198,7 +191,18 @@
                 <mxCell id="main" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#FCE4D6;strokeColor=#D79B77;fontSize=13;" value="&amp;lt;&amp;lt;class&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Main&lt;/b&gt;&lt;hr&gt;~ db: Map&lt;br&gt;~ sessions: Map&lt;hr&gt;+ main(args): void&lt;br&gt;~ handle(HttpExchange): void&lt;br&gt;~ load() / save(): void&lt;br&gt;HTTP API with separate Map/JSON data model" vertex="1">
                     <mxGeometry height="230" width="340" x="1940" y="600" as="geometry"/>
                 </mxCell>
-            </root>
+                            <mxCell id="policy_slot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;" value="&lt;&lt;interface&gt;&gt;&lt;br&gt;&lt;b&gt;AppointmentSlotPolicy&lt;/b&gt;&lt;hr&gt;+ isAvailable(date, time): boolean&lt;br&gt;+ validateAppointmentSlot(date, time)" vertex="1">
+                    <mxGeometry height="135" width="360" x="1480" y="390" as="geometry"/>
+                </mxCell>
+                <mxCell id="policy_priority" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=13;" value="&lt;&lt;interface&gt;&gt;&lt;br&gt;&lt;b&gt;QueuePriorityPolicy&lt;/b&gt;&lt;hr&gt;+ getQueuePriority(): int" vertex="1">
+                    <mxGeometry height="120" width="350" x="450" y="920" as="geometry"/>
+                </mxCell>
+                <mxCell id="realizes_slot_policy" edge="1" parent="1" source="schedule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#52677A;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_slot" value="implements"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="realizes_priority_policy" edge="1" parent="1" source="patient" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#52677A;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_priority" value="implements"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="dep_main_slot_policy" edge="1" parent="1" source="main" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;strokeColor=#888888;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_slot" value="uses"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="dep_main_priority_policy" edge="1" parent="1" source="main" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;strokeColor=#888888;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_priority" value="uses"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="dep_workflow_slot_policy" edge="1" parent="1" source="workflow" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;strokeColor=#888888;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_slot" value="uses"><mxGeometry relative="1" as="geometry"/></mxCell>
+                <mxCell id="dep_workflow_priority_policy" edge="1" parent="1" source="workflow" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;strokeColor=#888888;fontSize=12;labelBackgroundColor=#FFFFFF;" target="policy_priority" value="uses"><mxGeometry relative="1" as="geometry"/></mxCell></root>
         </mxGraphModel>
     </diagram>
     <diagram id="qcms-inheritance" name="Task 3.05 Inheritance">

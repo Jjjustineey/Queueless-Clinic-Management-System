@@ -2,7 +2,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public class ClinicSchedule {
+public class ClinicSchedule implements AppointmentSlotPolicy {
     private final String operatingDays;
     private final LocalTime openingTime;
     private final LocalTime closingTime;
@@ -36,6 +36,7 @@ public class ClinicSchedule {
     public String getLunchBreak() { return lunchBreak; }
     public String getAvailableSlots() { return availableSlots; }
 
+    @Override
     public boolean isAvailable(LocalDate date, LocalTime time) {
         if (date == null || time == null || date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) return false;
         if (time.isBefore(openingTime) || time.plusHours(1).isAfter(closingTime)) return false;
@@ -43,6 +44,7 @@ public class ClinicSchedule {
         return isConfiguredSlot(time);
     }
 
+    @Override
     public void validateAppointmentSlot(LocalDate date, LocalTime time) {
         if (!isAvailable(date, time)) {
             throw new IllegalArgumentException("Appointments are available Monday-Friday at 8:00, 9:00, 10:00, 11:00 AM, or 1:00, 2:00, 3:00, or 4:00 PM only");

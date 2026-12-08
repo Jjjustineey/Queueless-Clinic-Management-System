@@ -3,7 +3,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-public class Patient extends User {
+public class Patient extends User implements QueuePriorityPolicy {
     private String patientInfo;
     private String category;
     private PatientRecord patientRecord;
@@ -21,6 +21,7 @@ public class Patient extends User {
     public String getPatientInfo() { return patientInfo; }
     public String getCategory() { return category; }
     public PatientRecord getPatientRecord() { return patientRecord; }
+    @Override
     public int getQueuePriority() { return 0; }
     public List<Appointment> getAppointments() {
         return Collections.unmodifiableList(appointments);

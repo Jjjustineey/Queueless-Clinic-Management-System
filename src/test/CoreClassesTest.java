@@ -67,6 +67,7 @@ public class CoreClassesTest {
     private static void testUserRole() {
         check("UserRole defines all supported roles",
                 UserRole.valueOf("PATIENT") == UserRole.PATIENT
+                && UserRole.valueOf("ADMIN") == UserRole.ADMIN
                 && UserRole.valueOf("CLINIC_STAFF") == UserRole.CLINIC_STAFF
                 && UserRole.valueOf("DOCTOR") == UserRole.DOCTOR);
         expectThrows("UserRole rejects unknown role names", IllegalArgumentException.class,
@@ -119,7 +120,7 @@ public class CoreClassesTest {
                         AppointmentStatus.UPCOMING, false));
         expectThrows("Appointment rejects unavailable schedule slot", IllegalArgumentException.class,
                 () -> new Appointment("a3", patient, null, schedule(),
-                        LocalDate.of(2026, 11, 30), LocalTime.of(11, 0), false));
+                        LocalDate.of(2026, 11, 30), LocalTime.of(12, 0), false));
         expectThrows("Appointment rejects null doctor", NullPointerException.class,
                 () -> appointment.assignDoctor(null));
 
@@ -187,6 +188,9 @@ public class CoreClassesTest {
                 "09170000003", "hash", "staff-id");
         check("ClinicStaff has staff role and ID",
                 staff.getRole() == UserRole.CLINIC_STAFF && staff.getStaffId().equals("staff-id"));
+        ClinicStaff admin = new ClinicStaff("admin1", "Clinic Admin", "admin", "admin@example.com",
+                "09170000009", "hash", "admin-id", UserRole.ADMIN);
+        check("ClinicStaff accepts admin role", admin.getRole() == UserRole.ADMIN);
         expectThrows("ClinicStaff rejects blank staff ID", IllegalArgumentException.class,
                 () -> new ClinicStaff("st2", "Pat Staff", "pat2", "pat2@example.com",
                         "09170000004", "hash", " "));

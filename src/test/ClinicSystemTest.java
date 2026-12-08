@@ -9,6 +9,21 @@ public class ClinicSystemTest {
         else { failed++; System.out.println("FAIL: " + name); }
     }
     public static void main(String[] args) {
+        check("Admin role aliases normalize to admin",
+                Main.normalizeRole("admin").equals("admin")
+                && Main.normalizeRole("staff").equals("admin")
+                && Main.normalizeRole("CLINIC_STAFF").equals("admin"));
+        check("Legacy staff records can be distinguished at login",
+                Main.legacyStaffRole("staff") && Main.legacyStaffRole("CLINIC_STAFF"));
+        check("Doctor role remains distinct", Main.normalizeRole("DOCTOR").equals("doctor"));
+        check("Patient role remains distinct", Main.normalizeRole("patient").equals("patient"));
+        check("Unknown role is rejected", Main.normalizeRole("superuser").isEmpty());
+        check("Doctor is authorized for staff routes", Main.staff(Main.obj("role", "doctor")));
+        check("Unknown role has no staff access", !Main.staff(Main.obj("role", "superuser")));
+        check("Only explicit Admin role can create staff accounts",
+                Main.admin(Main.obj("role", "admin"))
+                && !Main.admin(Main.obj("role", "doctor"))
+                && !Main.admin(Main.obj("role", "staff")));
         // Weekday/date checks
         check("Monday date accepted for a slot", Main.validSlot("2026-11-30", "08:00"));
         check("Friday date accepted for a slot", Main.validSlot("2026-12-04", "16:00"));

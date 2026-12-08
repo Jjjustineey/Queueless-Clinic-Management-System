@@ -396,6 +396,76 @@ public class Main {
         return null;
     }
 
+    static String normalizedDate(Object raw) {
+        String value = s(raw).trim();
+        try {
+            return LocalDate.parse(value).toString();
+        } catch (DateTimeParseException exception) {
+            return value;
+        }
+    }
+
+    static String normalizedTime(Object raw) {
+        String value = s(raw).trim();
+        try {
+            return LocalTime.parse(value).toString();
+        } catch (DateTimeParseException exception) {
+            return value;
+        }
+    }
+
+    static boolean slotIsOccupied(String date, String time) {
+        String wantedDate = normalizedDate(date);
+        String wantedTime = normalizedTime(time);
+        for (Object value : list(db.get("appointments"))) {
+            Map<String, Object> appointment = map(value);
+            if (!wantedDate.equals(normalizedDate(appointment.get("date")))
+                    || !wantedTime.equals(normalizedTime(appointment.get("time")))) continue;
+            String status = s(appointment.get("status"));
+            if (!status.equals("Cancelled") && !status.equals("No-Show")
+                    && !status.equals("Re-Assigned")) return true;
+        }
+        return false;
+    }
+
+    static int storedInteger(Object raw, int fallback) {
+        if (raw instanceof Number) {
+            double number = ((Number) raw).doubleValue();
+            if (Double.isFinite(number) && number == Math.rint(number)
+                    && number >= Integer.MIN_VALUE && number <= Integer.MAX_VALUE) return (int) number;
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(s(raw).trim());
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    static Map<String, Object> nextWaitingAppointment() {
+        Map<String, Object> next = null;
+        for (Object value : list(db.get("appointments"))) {
+            Map<String, Object> candidate = map(value);
+            if (!s(candidate.get("status")).equals("Waiting")) continue;
+            if (next == null || compareQueueOrder(candidate, next) < 0) next = candidate;
+        }
+        return next;
+    }
+
+    static int compareQueueOrder(Map<String, Object> left, Map<String, Object> right) {
+        int byPriority = Integer.compare(storedInteger(right.get("priority"), 0),
+                storedInteger(left.get("priority"), 0));
+        if (byPriority != 0) return byPriority;
+        int leftQueue = storedInteger(left.get("queue"), Integer.MAX_VALUE);
+        int rightQueue = storedInteger(right.get("queue"), Integer.MAX_VALUE);
+        if (leftQueue <= 0) leftQueue = Integer.MAX_VALUE;
+        if (rightQueue <= 0) rightQueue = Integer.MAX_VALUE;
+        int byQueueNumber = Integer.compare(leftQueue, rightQueue);
+        if (byQueueNumber != 0) return byQueueNumber;
+        int byCreatedAt = s(left.get("createdAt")).compareTo(s(right.get("createdAt")));
+        if (byCreatedAt != 0) return byCreatedAt;
+        return s(left.get("id")).compareTo(s(right.get("id")));
+    }
     static String date(Object o) {
         return s(o);
     }
@@ -931,8 +1001,8 @@ public class Main {
                         return;
                     }
 
-                    String d = s(b.get("date"));
-                    String t = s(b.get("time"));
+                    String d = normalizedDate(b.get("date"));
+                    String t = normalizedTime(b.get("time"));
                     String service = s(b.get("service"));
 
                     if (!validSlot(d, t)) {
@@ -941,34 +1011,20 @@ public class Main {
                             400,
                             obj(
                                 "error",
-                                "Choose a weekday slot: 8:00, 9:00, 10:00, or 11:00 AM; or 1:00, 2:00, 3:00, or 4:00 PM. Lunch is 12:00-1:00 PM."
+                                "Choose an available appointment date and time."
                             )
                         );
                         return;
                     }
 
-                    for (Object z : list(db.get("appointments"))) {
-                        Map<String, Object> a = map(z);
-
-                        if (
-                            d.equals(s(a.get("date")))
-                            && t.equals(s(a.get("time")))
-                            && !s(a.get("status")).equals("Cancelled")
-                            && !s(a.get("status")).equals("No-Show")
-                            && !s(a.get("status")).equals("Re-Assigned")
-                        ) {
-                            send(
-                                x,
-                                409,
-                                obj(
-                                    "error",
-                                    "That appointment slot is no longer available. Please choose another time."
-                                )
-                            );
-                            return;
-                        }
+                    if (slotIsOccupied(d, t)) {
+                        send(
+                            x,
+                            409,
+                            obj("error", "That appointment slot is full. Please choose another time.")
+                        );
+                        return;
                     }
-
                     if (service.isBlank()) {
                         send(
                             x,
@@ -1180,22 +1236,37 @@ public class Main {
                         return;
                     }
 
-                    Map<String, Object> a =
-                        appointmentById(s(b.get("id")));
-
                     String action = s(b.get("action"));
 
+                    if (action.equals("call-next")) {
+                        Map<String, Object> next = nextWaitingAppointment();
+                        if (next == null) {
+                            send(x, 409, obj("error", "There are no waiting patients."));
+                            return;
+                        }
+                        next.put("status", "Checking");
+                        activity("Q" + next.get("queue") + " called next");
+                        save();
+                        send(x, 200, obj("appointment", next));
+                        return;
+                    }
+
+                    Map<String, Object> a = appointmentById(s(b.get("id")));
                     if (a == null) {
                         send(x, 404, obj("error", "Appointment not found."));
                         return;
                     }
-
                     String st = s(a.get("status"));
 
                     if (
                         action.equals("checking")
                         && st.equals("Waiting")
                     ) {
+                        Map<String, Object> next = nextWaitingAppointment();
+                        if (next != a) {
+                            send(x, 409, obj("error", "Call the highest-priority waiting patient first."));
+                            return;
+                        }
                         a.put("status", "Checking");
 
                     } else if (
@@ -1228,6 +1299,11 @@ public class Main {
                                     "Enter the walk-in patient's full name."
                                 )
                             );
+                            return;
+                        }
+
+                        if (slotIsOccupied(s(a.get("date")), s(a.get("time")))) {
+                            send(x, 409, obj("error", "That released appointment slot has already been filled."));
                             return;
                         }
 

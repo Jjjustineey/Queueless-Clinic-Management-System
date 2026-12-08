@@ -1,16 +1,13 @@
-
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.temporal.TemporalAdjusters;
 
 public class ClinicWorkflow {
 
-    public static void run() {
+    private record AppointmentSlot(LocalDate date, LocalTime time) { }
 
+    public static void run() {
         System.out.println("\n===== CLINIC MAIN FLOW =====");
 
-        // 1. Create all supported patient types and show their overridden queue priority.
         Patient[] patientTypes = {
             PatientFactory.create("P001", "Juan Dela Cruz", "juan",
                     "juan@example.com", "09123456789", "demo-password-hash",
@@ -36,54 +33,48 @@ public class ClinicWorkflow {
         }
 
         Patient patient = patientTypes[0];
-        System.out.println("\nBooking main-flow appointment for: " + patient.getFullName());
-        // 2. Select medical service
+        User patientAccount = patient;
+        System.out.println("\nRegistered account: " + patientAccount.getFullName()
+                + " | role: " + patientAccount.getRole());
+
+        ClinicStaff clinicStaff = new ClinicStaff(
+                "ST001", "Pat Staff", "pat.staff", "staff@example.com",
+                "09123456784", "demo-password-hash", "STAFF001");
+        Doctor doctor = new Doctor(
+                "D001", "Dr. Lee", "dr.lee", "doctor@example.com",
+                "09123456785", "demo-password-hash", "STAFF002", "DOC001");
+        System.out.println("Clinic staff: " + clinicStaff.getFullName()
+                + " | role: " + clinicStaff.getRole());
+        System.out.println("Assigned doctor: " + doctor.getFullName()
+                + " | doctor ID: " + doctor.getDoctorId());
+
+        PatientRecord patientRecord = new PatientRecord(
+                "R001", patient.getPatientInfo());
+        patient.attachPatientRecord(patientRecord);
+
         MedicalService service = new MedicalService(
-            "MS001",
-            "General Consultation",
-            "General health consultation"
-        );
-
-        System.out.println("Selected service: " + service.getName());
-
-        // 3. Set clinic schedule
+                "MS001", "General Consultation", "General health consultation");
         AppointmentSlotPolicy schedule = AppointmentSlotPolicies.createConfigured();
+        AppointmentSlot slot = findNextAvailableSlot(schedule);
 
-        LocalDate appointmentDate = LocalDate.now()
-            .with(TemporalAdjusters.next(DayOfWeek.MONDAY));
-
-        LocalTime appointmentTime = LocalTime.of(9, 0);
-
-        // 4. Create and book appointment
         Appointment appointment = new Appointment(
-            "A001",
-            patient,
-            service,
-            schedule,
-            appointmentDate,
-            appointmentTime,
-            false
-        );
-
+                "A001", patient, service, schedule,
+                slot.date(), slot.time(), false);
+        appointment.assignDoctor(doctor);
         appointment.book();
         patient.bookAppointment(appointment);
 
         System.out.println("\nAppointment booked successfully!");
+        System.out.println("Service: " + appointment.getMedicalService().getName());
         System.out.println("Date: " + appointment.getDate());
         System.out.println("Time: " + appointment.getTime());
-        System.out.println("Status: " + appointment.getStatus());
+        System.out.println("Doctor: " + appointment.getDoctor().getFullName());
+        System.out.println("Appointment status: " + appointment.getStatus());
 
-        // 5. Create queue entry
         QueueEntry queueEntry = new QueueEntry(
-            1,
-            1,
-            QueueStatus.WAITING,
-            "1 Hour",
-            patient,
-            appointment
-        );
-
+                1, 1, QueueStatus.WAITING, "1 Hour", patient, appointment);
         appointment.assignQueueEntry(queueEntry);
+        patient.addQueueEntry(queueEntry);
 
         System.out.println("\nQueue entry created!");
         System.out.println("Queue Number: " + queueEntry.getQueueNumber());
@@ -91,9 +82,28 @@ public class ClinicWorkflow {
         System.out.println("Queue Status: " + queueEntry.getStatus());
         System.out.println("Waiting Estimate: " + queueEntry.getWaitingEstimate());
 
-        // 6. Add patient to queue record
-        patient.addQueueEntry(queueEntry);
+        queueEntry.startChecking();
+        System.out.println("\nQueue status after doctor starts: " + queueEntry.getStatus());
+        appointment.updateStatus(AppointmentStatus.COMPLETED);
+        patientRecord.addAppointment(appointment);
 
+        System.out.println("Appointment status after consultation: " + appointment.getStatus());
+        System.out.println("Queue status after consultation: " + queueEntry.getStatus());
+        System.out.println("Patient record history: " + patientRecord.getAppointmentHistory());
         System.out.println("\n===== MAIN FLOW COMPLETED =====");
+    }
+
+    private static AppointmentSlot findNextAvailableSlot(AppointmentSlotPolicy schedule) {
+        LocalDate firstDate = LocalDate.now().plusDays(1);
+        for (int dayOffset = 0; dayOffset < 366; dayOffset++) {
+            LocalDate date = firstDate.plusDays(dayOffset);
+            for (int hour = 0; hour < 24; hour++) {
+                LocalTime time = LocalTime.of(hour, 0);
+                if (schedule.isAvailable(date, time)) {
+                    return new AppointmentSlot(date, time);
+                }
+            }
+        }
+        throw new IllegalStateException("No appointment slots are available in the next year.");
     }
 }

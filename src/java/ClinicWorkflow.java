@@ -2,12 +2,24 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 public class ClinicWorkflow {
-
     private record AppointmentSlot(LocalDate date, LocalTime time) { }
 
-    public static void run() {
-        System.out.println("\n===== CLINIC MAIN FLOW =====");
+    private Patient patient;
+    private Doctor doctor;
+    private ClinicStaff clinicStaff;
+    private PatientRecord patientRecord;
+    private Appointment appointment;
+    private QueueEntry queueEntry;
+    private boolean started;
 
+    public void run() {
+        if (started) {
+            System.out.println("The clinic flow is already running. Use Staff View to check its status.");
+            return;
+        }
+        started = true;
+
+        System.out.println("\n===== CLINIC MAIN FLOW =====");
         Patient[] patientTypes = {
             PatientFactory.create("P001", "Juan Dela Cruz", "juan",
                     "juan@example.com", "09123456789", "demo-password-hash",
@@ -32,24 +44,18 @@ public class ClinicWorkflow {
                     + " | queue priority: " + priorityPolicy.getQueuePriority());
         }
 
-        Patient patient = patientTypes[0];
+        patient = patientTypes[0];
         User patientAccount = patient;
         System.out.println("\nRegistered account: " + patientAccount.getFullName()
                 + " | role: " + patientAccount.getRole());
 
-        ClinicStaff clinicStaff = new ClinicStaff(
+        clinicStaff = new ClinicStaff(
                 "ST001", "Pat Staff", "pat.staff", "staff@example.com",
                 "09123456784", "demo-password-hash", "STAFF001");
-        Doctor doctor = new Doctor(
+        doctor = new Doctor(
                 "D001", "Dr. Lee", "dr.lee", "doctor@example.com",
                 "09123456785", "demo-password-hash", "STAFF002", "DOC001");
-        System.out.println("Clinic staff: " + clinicStaff.getFullName()
-                + " | role: " + clinicStaff.getRole());
-        System.out.println("Assigned doctor: " + doctor.getFullName()
-                + " | doctor ID: " + doctor.getDoctorId());
-
-        PatientRecord patientRecord = new PatientRecord(
-                "R001", patient.getPatientInfo());
+        patientRecord = new PatientRecord("R001", patient.getPatientInfo());
         patient.attachPatientRecord(patientRecord);
 
         MedicalService service = new MedicalService(
@@ -57,40 +63,74 @@ public class ClinicWorkflow {
         AppointmentSlotPolicy schedule = AppointmentSlotPolicies.createConfigured();
         AppointmentSlot slot = findNextAvailableSlot(schedule);
 
-        Appointment appointment = new Appointment(
+        appointment = new Appointment(
                 "A001", patient, service, schedule,
                 slot.date(), slot.time(), false);
         appointment.assignDoctor(doctor);
         appointment.book();
         patient.bookAppointment(appointment);
 
-        System.out.println("\nAppointment booked successfully!");
-        System.out.println("Service: " + appointment.getMedicalService().getName());
-        System.out.println("Date: " + appointment.getDate());
-        System.out.println("Time: " + appointment.getTime());
-        System.out.println("Doctor: " + appointment.getDoctor().getFullName());
-        System.out.println("Appointment status: " + appointment.getStatus());
-
-        QueueEntry queueEntry = new QueueEntry(
+        queueEntry = new QueueEntry(
                 1, 1, QueueStatus.WAITING, "1 Hour", patient, appointment);
         appointment.assignQueueEntry(queueEntry);
         patient.addQueueEntry(queueEntry);
 
-        System.out.println("\nQueue entry created!");
-        System.out.println("Queue Number: " + queueEntry.getQueueNumber());
-        System.out.println("Queue Position: " + queueEntry.getQueuePosition());
-        System.out.println("Queue Status: " + queueEntry.getStatus());
-        System.out.println("Waiting Estimate: " + queueEntry.getWaitingEstimate());
+        System.out.println("Appointment booked for " + patient.getFullName()
+                + " with " + doctor.getFullName() + ".");
+        System.out.println("Service: " + service.getName()
+                + " | date: " + slot.date()
+                + " | time: " + slot.time());
+        System.out.println("Queue entry Q" + queueEntry.getQueueNumber()
+                + " created with status " + queueEntry.getStatus() + ".");
+        System.out.println("Main flow ready for staff processing.");
+    }
 
+    public String staffView() {
+        if (!started) return "No clinic records are loaded. Run the main flow first.";
+
+        StringBuilder view = new StringBuilder();
+        view.append("===== STAFF VIEW =====\n")
+                .append("Staff: ").append(clinicStaff.getFullName())
+                .append(" | role: ").append(clinicStaff.getRole()).append('\n')
+                .append("Appointments: ").append(patient.getAppointments().size()).append('\n')
+                .append("Queue entries: ").append(patient.getQueueEntries().size()).append('\n');
+
+        for (Appointment current : patient.getAppointments()) {
+            QueueEntry queue = current.getQueueEntry();
+            view.append("Appointment ").append(current.getAppointmentId())
+                    .append(" | patient: ").append(current.getPatient().getFullName())
+                    .append(" | service: ").append(current.getMedicalService().getName())
+                    .append(" | doctor: ").append(current.getDoctor().getFullName())
+                    .append(" | appointment status: ").append(current.getStatus())
+                    .append(" | queue: Q").append(queue.getQueueNumber())
+                    .append(" (").append(queue.getStatus()).append(")\n");
+        }
+
+        view.append("Patient record history: ")
+                .append(patientRecord.getAppointmentHistory().isBlank()
+                        ? "No completed appointments yet."
+                        : patientRecord.getAppointmentHistory());
+        return view.toString();
+    }
+
+    public String callNext() {
+        if (!started || queueEntry == null) return "Run the main flow before calling a patient.";
+        if (queueEntry.getStatus() != QueueStatus.WAITING) return "There are no waiting patients.";
         queueEntry.startChecking();
-        System.out.println("\nQueue status after doctor starts: " + queueEntry.getStatus());
+        return "Called Q" + queueEntry.getQueueNumber() + " for checking.";
+    }
+
+    public String completeConsultation() {
+        if (!started || appointment == null || queueEntry == null) {
+            return "Run the main flow before completing a consultation.";
+        }
+        if (queueEntry.getStatus() != QueueStatus.CHECKING) {
+            return "Call the waiting patient before completing the consultation.";
+        }
         appointment.updateStatus(AppointmentStatus.COMPLETED);
         patientRecord.addAppointment(appointment);
-
-        System.out.println("Appointment status after consultation: " + appointment.getStatus());
-        System.out.println("Queue status after consultation: " + queueEntry.getStatus());
-        System.out.println("Patient record history: " + patientRecord.getAppointmentHistory());
-        System.out.println("\n===== MAIN FLOW COMPLETED =====");
+        return "Appointment " + appointment.getAppointmentId()
+                + " and queue Q" + queueEntry.getQueueNumber() + " marked completed.";
     }
 
     private static AppointmentSlot findNextAvailableSlot(AppointmentSlotPolicy schedule) {
@@ -99,9 +139,7 @@ public class ClinicWorkflow {
             LocalDate date = firstDate.plusDays(dayOffset);
             for (int hour = 0; hour < 24; hour++) {
                 LocalTime time = LocalTime.of(hour, 0);
-                if (schedule.isAvailable(date, time)) {
-                    return new AppointmentSlot(date, time);
-                }
+                if (schedule.isAvailable(date, time)) return new AppointmentSlot(date, time);
             }
         }
         throw new IllegalStateException("No appointment slots are available in the next year.");

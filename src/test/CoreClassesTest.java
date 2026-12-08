@@ -167,24 +167,31 @@ public class CoreClassesTest {
                         "sam_lee", "sam@example.com", "09170000002", "hash", "Info", "Regular"))));
     }
 
-    private static void testPatientFactory() {
-        Patient regular = PatientFactory.create("p1", "Alex Morgan", "alex", "alex@example.com", "09170000001", "hash", "Info", "Regular Patient");
-        Patient pregnant = PatientFactory.create("p2", "Sam Lee", "sam", "sam@example.com", "09170000002", "hash", "Info", "Pregnant");
-        Patient senior = PatientFactory.create("p3", "Pat Doe", "pat", "pat@example.com", "09170000003", "hash", "Info", "Senior Citizen");
-        Patient pwd = PatientFactory.create("p4", "Jamie Roe", "jamie", "jamie@example.com", "09170000004", "hash", "Info", "PWD");
-        Patient guardian = PatientFactory.create("p5", "Taylor Kim", "taylor", "taylor@example.com", "09170000005", "hash", "Info", "Legal Guardian");
+    private static void testPatientTypesSharePriorityOperation() {
+        String[] categories = {
+            "Regular Patient", "Pregnant", "Senior Citizen", "PWD", "Legal Guardian"
+        };
+        Class<?>[] expectedTypes = {
+            RegularPatient.class, PregnantPatient.class, SeniorCitizenPatient.class,
+            PWDPatient.class, LegalGuardianPatient.class
+        };
+        int[] expectedPriorities = {0, 1, 1, 1, 0};
+        Patient[] patients = new Patient[categories.length];
 
-        check("PatientFactory creates RegularPatient with standard priority",
-                regular.getClass() == RegularPatient.class && regular.getQueuePriority() == 0);
-        check("PatientFactory creates PregnantPatient with priority",
-                pregnant.getClass() == PregnantPatient.class && pregnant.getQueuePriority() == 1);
-        check("PatientFactory creates SeniorCitizenPatient with priority",
-                senior.getClass() == SeniorCitizenPatient.class && senior.getQueuePriority() == 1);
-        check("PatientFactory creates PWDPatient with priority",
-                pwd.getClass() == PWDPatient.class && pwd.getQueuePriority() == 1);
-        check("PatientFactory creates LegalGuardianPatient with standard priority",
-                guardian.getClass() == LegalGuardianPatient.class && guardian.getQueuePriority() == 0);
+        for (int index = 0; index < categories.length; index++) {
+            String id = "p" + (index + 1);
+            patients[index] = PatientFactory.create(id, "Test Patient", id,
+                    id + "@example.com", "09170000000", "hash", "Info", categories[index]);
+        }
+
+        for (int index = 0; index < patients.length; index++) {
+            Patient patient = patients[index];
+            check("Same priority operation works for " + categories[index],
+                    patient.getClass() == expectedTypes[index]
+                    && patient.getQueuePriority() == expectedPriorities[index]);
+        }
     }
+
     private static void testPatientRecord() {
         PatientRecord record = new PatientRecord("r1", "Initial details");
         record.updatePatientInformation("Updated details");
@@ -272,7 +279,7 @@ public class CoreClassesTest {
         testAppointment();
         testAppointmentStatus();
         testPatient();
-        testPatientFactory();
+        testPatientTypesSharePriorityOperation();
         testPatientRecord();
         testClinicStaff();
         testDoctor();

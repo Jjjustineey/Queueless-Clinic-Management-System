@@ -15,7 +15,7 @@ public class ClinicSchedule implements AppointmentSlotPolicy {
     public ClinicSchedule() {
         this("Monday-Friday", EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                 LocalTime.of(8, 0), LocalTime.of(17, 0),
-                "12:00-13:00", "08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00");
+                "11:00-13:00", "08:00,09:00,10:00,13:00,14:00,15:00,16:00");
     }
 
     public ClinicSchedule(String operatingDays, LocalTime openingTime,
@@ -52,6 +52,8 @@ public class ClinicSchedule implements AppointmentSlotPolicy {
     @Override
     public boolean isAvailable(LocalDate date, LocalTime time) {
         if (date == null || time == null || !operatingDayValues.contains(date.getDayOfWeek())) return false;
+        if (date.isBefore(LocalDate.now())) return false;
+        if (date.equals(LocalDate.now()) && time.isBefore(LocalTime.now())) return false;
         if (time.isBefore(openingTime) || time.plusHours(1).isAfter(closingTime)) return false;
         if (isDuringLunchBreak(time)) return false;
         return isConfiguredSlot(time);

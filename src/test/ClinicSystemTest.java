@@ -1,4 +1,6 @@
 
+import java.time.LocalDate;
+
 /** Lightweight tests for the QueueLess Clinic prototype (no external test library needed).
  * Compile with Main.java and run this class to see the checks.
  */
@@ -25,20 +27,22 @@ public class ClinicSystemTest {
                 && !Main.admin(Main.obj("role", "doctor"))
                 && !Main.admin(Main.obj("role", "staff")));
         // Weekday/date checks
-        check("Monday date accepted for a slot", Main.validSlot("2026-11-30", "08:00"));
-        check("Friday date accepted for a slot", Main.validSlot("2026-12-04", "16:00"));
+        check("Monday date accepted for a slot", Main.validSlot("2027-01-04", "08:00"));
+        check("Friday date accepted for a slot", Main.validSlot("2027-01-08", "16:00"));
+        check("Past weekday date rejected",
+                !Main.validSlot(LocalDate.now().minusDays(1).toString(), "08:00"));
         check("Saturday rejected", !Main.validSlot("2026-11-28", "08:00"));
         check("Sunday rejected", !Main.validSlot("2026-11-29", "08:00"));
         check("Malformed date rejected", !Main.validSlot("not-a-date", "08:00"));
 
         // Clinic schedule checks: only listed hourly start times are permitted.
-        String[] allowed = {"08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"};
-        for (String time : allowed) check("Allowed appointment time " + time, Main.validSlot("2026-11-30", time));
-        check("11:00 morning slot accepted", Main.validSlot("2026-11-30", "11:00"));
-        check("12:00 lunch slot rejected", !Main.validSlot("2026-11-30", "12:00"));
-        check("12:30 lunch time rejected", !Main.validSlot("2026-11-30", "12:30"));
-        check("17:00 outside appointment start times rejected", !Main.validSlot("2026-11-30", "17:00"));
-        check("Minutes not on an hourly slot rejected", !Main.validSlot("2026-11-30", "08:30"));
+        String[] allowed = {"08:00", "09:00", "10:00", "13:00", "14:00", "15:00", "16:00"};
+        for (String time : allowed) check("Allowed appointment time " + time, Main.validSlot("2027-01-04", time));
+        check("11:00 lunch-period slot rejected", !Main.validSlot("2027-01-04", "11:00"));
+        check("12:00 lunch slot rejected", !Main.validSlot("2027-01-04", "12:00"));
+        check("12:30 lunch time rejected", !Main.validSlot("2027-01-04", "12:30"));
+        check("17:00 outside appointment start times rejected", !Main.validSlot("2027-01-04", "17:00"));
+        check("Minutes not on an hourly slot rejected", !Main.validSlot("2027-01-04", "08:30"));
 
         // Password hashes use a random salt, so verify passwords instead of
         // expecting repeated hashes to have the same text.

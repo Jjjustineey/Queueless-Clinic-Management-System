@@ -43,7 +43,7 @@ public class CoreClassesTest {
     private static Appointment appointment(Patient patient) {
         return new Appointment("a1", patient,
                 new MedicalService("s1", "General Consultation", "General care"),
-                schedule(), LocalDate.of(2026, 11, 30), LocalTime.of(8, 0), false);
+                schedule(), LocalDate.of(2027, 1, 4), LocalTime.of(8, 0), false);
     }
 
     private static void testUser() {
@@ -87,9 +87,9 @@ public class CoreClassesTest {
     private static void testClinicSchedule() {
         AppointmentSlotPolicy schedule = schedule();
         check("ClinicSchedule accepts configured weekday slot",
-                schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(8, 0))
+                schedule.isAvailable(LocalDate.of(2027, 1, 4), LocalTime.of(8, 0))
                 && !schedule.isAvailable(LocalDate.of(2026, 11, 28), LocalTime.of(8, 0))
-                && schedule.isAvailable(LocalDate.of(2026, 11, 30), LocalTime.of(11, 0)));
+                && schedule.isAvailable(LocalDate.of(2027, 1, 4), LocalTime.of(13, 0)));
         expectThrows("ClinicSchedule rejects invalid clinic hours", IllegalArgumentException.class,
                 () -> new ClinicSchedule("Weekdays", LocalTime.of(17, 0),
                         LocalTime.of(8, 0), "12:00-13:00", "09:00"));
@@ -129,20 +129,20 @@ public class CoreClassesTest {
         check("Appointment starts upcoming at a valid slot and can be assigned a doctor",
                 appointment.getStatus() == AppointmentStatus.UPCOMING
                 && appointment.getPatient() == patient
-                && appointment.getDate().equals(LocalDate.of(2026, 11, 30)));
+                && appointment.getDate().equals(LocalDate.of(2027, 1, 4)));
         Doctor doctor = new Doctor("d1", "Dr. Lee", "lee", "lee@example.com",
                 "09170000001", "hash", "staff1", "doctor1");
         appointment.assignDoctor(doctor);
         check("Appointment retains assigned doctor", appointment.getDoctor() == doctor);
         expectThrows("Appointment rejects blank ID", IllegalArgumentException.class,
-                () -> new Appointment(" ", LocalDate.of(2026, 11, 30),
+                () -> new Appointment(" ", LocalDate.of(2027, 1, 4),
                         LocalTime.of(8, 0), AppointmentStatus.UPCOMING, false));
         expectThrows("Appointment rejects null date", NullPointerException.class,
                 () -> new Appointment("a2", null, LocalTime.of(8, 0),
                         AppointmentStatus.UPCOMING, false));
         expectThrows("Appointment rejects unavailable schedule slot", IllegalArgumentException.class,
                 () -> new Appointment("a3", patient, null, schedule(),
-                        LocalDate.of(2026, 11, 30), LocalTime.of(12, 0), false));
+                        LocalDate.of(2027, 1, 4), LocalTime.of(12, 0), false));
         expectThrows("Appointment rejects null doctor", NullPointerException.class,
                 () -> appointment.assignDoctor(null));
 

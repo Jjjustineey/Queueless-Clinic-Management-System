@@ -477,8 +477,11 @@ public class Main {
     static boolean validSlot(String d, String t) {
         if (d == null || t == null) return false;
         try {
-            return APPOINTMENT_SLOT_POLICY.isAvailable(
-                    LocalDate.parse(d), LocalTime.parse(t));
+            LocalDate date = LocalDate.parse(d);
+            LocalTime time = LocalTime.parse(t);
+            if (date.isBefore(LocalDate.now())) return false;
+            if (date.equals(LocalDate.now()) && time.isBefore(LocalTime.now())) return false;
+            return APPOINTMENT_SLOT_POLICY.isAvailable(date, time);
         } catch (DateTimeParseException exception) {
             return false;
         }

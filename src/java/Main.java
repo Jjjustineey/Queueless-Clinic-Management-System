@@ -14,6 +14,8 @@ import java.util.concurrent.*;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 
 public class Main {
 
@@ -28,11 +30,26 @@ public class Main {
     static final Object DB_LOCK = new Object();
     static final SecureRandom RANDOM = new SecureRandom();
 
-    static final int PBKDF2_ITERATIONS = 120000;
-    static final int PBKDF2_KEY_LENGTH = 256;
+    static final String ADMIN_BOOTSTRAP_PASSWORD = bootstrapPassword("clinic.admin.password");
+    static final String DOCTOR_BOOTSTRAP_PASSWORD = bootstrapPassword("clinic.doctor.password");
 
     static Map<String, Object> db = new LinkedHashMap<>();
-    static final Map<String, String> sessions = new ConcurrentHashMap<>();
+    static final PasswordHasher PASSWORD_HASHER = new BcryptPasswordHasher();
+    static final SessionManager SESSION_MANAGER = new InMemorySessionManager(30 * 60);
+    static final CsrfProtection CSRF_PROTECTION = new CsrfProtection();
+    static final ResetCodeService RESET_CODES = new InMemoryResetCodeService(10 * 60);
+    static final NotificationDelivery RESET_NOTIFIER = new DemoNotificationDelivery();
+    static final WaitingTimeEstimator WAITING_TIME_ESTIMATOR = new QueueWaitingTimeEstimator();
+    static final String STORAGE_BACKEND = System.getProperty("clinic.storage.backend", "sqlite");
+    static final Path DATABASE = Paths.get(
+            System.getProperty("database.path", ROOT.resolve("data/clinic.db").toString()))
+            .toAbsolutePath().normalize();
+    static final Path STORAGE_PATH = STORAGE_BACKEND.equalsIgnoreCase("json") ? DATA : DATABASE;
+    static final DocumentRepository DOCUMENT_REPOSITORY = createDocumentRepository();
+    static final BackupService BACKUP_SERVICE = new DirectoryBackupService(
+            STORAGE_PATH,
+            ROOT.resolve("backups"));
+    static AuditLogger AUDIT_LOGGER;
     static final AppointmentSlotPolicy APPOINTMENT_SLOT_POLICY = AppointmentSlotPolicies.createConfigured();
 
     @SuppressWarnings("unchecked")
@@ -63,45 +80,31 @@ public class Main {
         return m;
     }
 
+    static DocumentRepository createDocumentRepository() {
+        if (STORAGE_BACKEND.equalsIgnoreCase("json")) {
+            return new JsonDocumentRepository(DATA);
+        }
+        if (STORAGE_BACKEND.equalsIgnoreCase("sqlite")) {
+            return new SQLiteDocumentRepository(DATABASE);
+        }
+        throw new IllegalArgumentException("Unsupported clinic.storage.backend: " + STORAGE_BACKEND);
+    }
+
     static synchronized void save() {
         try {
             ensureDatabaseShape();
-
-            Files.createDirectories(DATA.getParent());
-
-            Path tmp = DATA.resolveSibling(DATA.getFileName() + ".tmp");
-
-            Files.writeString(
-                tmp,
-                Json.stringify(db),
-                StandardCharsets.UTF_8
-            );
-
-            try {
-                Files.move(
-                    tmp,
-                    DATA,
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING
-                );
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(
-                    tmp,
-                    DATA,
-                    StandardCopyOption.REPLACE_EXISTING
-                );
-            }
-
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not save database", e);
+            DOCUMENT_REPOSITORY.save(db);
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("Could not save clinic data", exception);
         }
     }
 
     static synchronized void load() {
         try {
-            Files.createDirectories(DATA.getParent());
+            db = DOCUMENT_REPOSITORY.load();
 
-            if (Files.exists(DATA)) {
+            if (STORAGE_BACKEND.equalsIgnoreCase("sqlite")
+                    && db.isEmpty() && Files.exists(DATA)) {
                 Object parsed = Json.parse(
                     Files.readString(DATA, StandardCharsets.UTF_8)
                 );
@@ -111,32 +114,17 @@ public class Main {
                         "Database root must be an object"
                     );
                 }
-
                 db = map(parsed);
+                DOCUMENT_REPOSITORY.save(db);
+                Files.deleteIfExists(DATA);
             }
 
             ensureDatabaseShape();
+            AUDIT_LOGGER = new JsonAuditLogger(db);
 
         } catch (Exception e) {
-            System.err.println(
-                "Database could not be loaded: " + e.getMessage()
-            );
-
-            if (Files.exists(DATA)) {
-                try {
-                    Files.copy(
-                        DATA,
-                        DATA.resolveSibling(
-                            "store.json.corrupt-" + System.currentTimeMillis()
-                        ),
-                        StandardCopyOption.COPY_ATTRIBUTES
-                    );
-                } catch (IOException ignored) {
-                }
-            }
-
-            db = new LinkedHashMap<>();
-            ensureDatabaseShape();
+            throw new IllegalStateException(
+                    "Clinic data could not be loaded; existing data was not replaced.", e);
         }
 
         if (list(db.get("users")).isEmpty()) {
@@ -145,7 +133,7 @@ public class Main {
                 "admin",
                 "admin@clinic.local",
                 "09170000000",
-                "admin123",
+                ADMIN_BOOTSTRAP_PASSWORD,
                 "admin"
             );
 
@@ -154,7 +142,7 @@ public class Main {
                 "doctor",
                 "doctor@clinic.local",
                 "09170000001",
-                "doctor123",
+                DOCTOR_BOOTSTRAP_PASSWORD,
                 "doctor"
             );
 
@@ -163,30 +151,21 @@ public class Main {
     }
 
     static String hash(String x) {
-        try {
-            byte[] salt = new byte[16];
-            RANDOM.nextBytes(salt);
+        return PASSWORD_HASHER.hash(x);
+    }
 
-            return "pbkdf2$"
-                + PBKDF2_ITERATIONS
-                + "$"
-                + Base64.getEncoder().encodeToString(salt)
-                + "$"
-                + Base64.getEncoder().encodeToString(
-                    pbkdf2(
-                        x,
-                        salt,
-                        PBKDF2_ITERATIONS,
-                        PBKDF2_KEY_LENGTH
-                    )
-                );
-
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                "Password hashing unavailable",
-                e
-            );
+    static String bootstrapPassword(String propertyName) {
+        String configured = System.getProperty(propertyName);
+        if (configured == null) {
+            configured = System.getenv(propertyName.toUpperCase(Locale.ROOT).replace('.', '_'));
         }
+        if (configured != null && configured.length() >= 12) return configured;
+        return "C-" + UUID.randomUUID().toString().replace("-", "");
+    }
+
+    static boolean hasConfiguredBootstrapPassword(String propertyName) {
+        return System.getProperty(propertyName) != null
+                || System.getenv(propertyName.toUpperCase(Locale.ROOT).replace('.', '_')) != null;
     }
 
     static synchronized Map<String, Object> addUser(
@@ -225,11 +204,33 @@ public class Main {
             )
         );
 
+        if (AUDIT_LOGGER != null) {
+            AUDIT_LOGGER.record("SYSTEM", msg, "");
+        }
+
         List<Object> a = list(db.get("activities"));
 
         while (a.size() > 30) {
             a.remove(a.size() - 1);
         }
+    }
+
+    static void activity(String actor, String action, String affectedRecord) {
+        String message = action + (affectedRecord == null || affectedRecord.isBlank()
+                ? "" : " [" + affectedRecord + "]");
+        list(db.get("activities")).add(0, obj(
+                "message", msgWithActor(actor, message),
+                "time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("h:mm a"))));
+        List<Object> entries = list(db.get("activities"));
+        while (entries.size() > 30) entries.remove(entries.size() - 1);
+        if (AUDIT_LOGGER != null) {
+            AUDIT_LOGGER.record(actor == null || actor.isBlank() ? "SYSTEM" : actor,
+                    action, affectedRecord == null ? "" : affectedRecord);
+        }
+    }
+
+    private static String msgWithActor(String actor, String message) {
+        return (actor == null || actor.isBlank() ? "System" : actor) + ": " + message;
     }
 
     static void send(
@@ -304,6 +305,28 @@ public class Main {
         return "";
     }
 
+    static boolean requiresCsrf(String path, String method) {
+        if (!List.of("POST", "PUT", "PATCH", "DELETE").contains(method)) return false;
+        return !List.of(
+                "/api/auth/signup",
+                "/api/auth/staff-signup",
+                "/api/auth/login",
+                "/api/auth/forgot",
+                "/api/auth/reset"
+        ).contains(path);
+    }
+
+    static String sessionCookieAttributes() {
+        String attributes = "Path=/; HttpOnly; SameSite=Lax";
+        if (httpsConfigured()) attributes += "; Secure";
+        return attributes;
+    }
+
+    static boolean httpsConfigured() {
+        return !s(System.getProperty("clinic.https.keystore")).isBlank()
+                && !s(System.getProperty("clinic.https.keystore.password")).isBlank();
+    }
+
     static Map<String, Object> user(HttpExchange x) {
         String token = cookie(x, "ql_session");
 
@@ -311,7 +334,7 @@ public class Main {
             return null;
         }
 
-        String id = sessions.get(token);
+        String id = SESSION_MANAGER.userId(token);
 
         return id == null ? null : findUser(id);
     }
@@ -504,8 +527,45 @@ public class Main {
                     : body(x);
 
                 Map<String, Object> u = findUser(
-                    sessions.get(cookie(x, "ql_session"))
+                    SESSION_MANAGER.userId(cookie(x, "ql_session"))
                 );
+
+                if (path.equals("/api/security/csrf") && method.equals("GET")) {
+                    if (u == null) {
+                        send(x, 401, obj("error", "Please log in to continue."));
+                        return;
+                    }
+                    String sessionToken = cookie(x, "ql_session");
+                    send(x, 200, obj("csrfToken", CSRF_PROTECTION.createToken(sessionToken)));
+                    return;
+                }
+
+                if (requiresCsrf(path, method)) {
+                    String sessionToken = cookie(x, "ql_session");
+                    String csrfToken = s(x.getRequestHeaders().getFirst("X-CSRF-Token"));
+                    if (!CSRF_PROTECTION.isValid(sessionToken, csrfToken)) {
+                        send(x, 403, obj("error", "Invalid CSRF token."));
+                        return;
+                    }
+                }
+
+                if (path.equals("/api/admin/backup") && method.equals("POST")) {
+                    if (!admin(u)) {
+                        send(x, 403, obj("error", "Administrator access only."));
+                        return;
+                    }
+                    java.nio.file.Path backup = BACKUP_SERVICE.createBackup();
+                    boolean verified = BACKUP_SERVICE.verify(backup);
+                    if (!verified) {
+                        send(x, 500, obj("error", "Backup verification failed."));
+                        return;
+                    }
+                    activity(s(u.get("username")), "Administrator created and verified a database backup",
+                            backup.getFileName().toString());
+                    save();
+                    send(x, 200, obj("verified", true, "fileName", backup.getFileName().toString()));
+                    return;
+                }
 
                 if (
                     (path.equals("/api/auth/signup") && !method.equals("POST"))
@@ -615,15 +675,16 @@ public class Main {
                         role
                     );
 
-                    String token = UUID.randomUUID().toString();
-                    sessions.put(token, s(nu.get("id")));
+                    String token = SESSION_MANAGER.create(s(nu.get("id")));
 
                     x.getResponseHeaders().add(
                         "Set-Cookie",
                         "ql_session=" + token
-                            + "; Path=/; HttpOnly; SameSite=Lax"
+                            + "; " + sessionCookieAttributes()
                     );
 
+                    activity(s(nu.get("username")), "Patient account registered",
+                            s(nu.get("id")));
                     save();
 
                     send(x, 200, obj("user", safeUser(nu)));
@@ -678,7 +739,8 @@ public class Main {
                     Map<String, Object> created = addUser(
                         fullName, username, email, mobile, password, role
                     );
-                    activity(role.equals("admin") ? "Admin account created" : "Doctor account created");
+                    activity(adminIdentity, role.equals("admin") ? "Admin account created" : "Doctor account created",
+                            s(created.get("id")));
                     save();
                     send(x, 201, obj("user", safeUser(created)));
                     return;
@@ -709,8 +771,7 @@ public class Main {
                             )
                             && verifyPassword(v, s(b.get("password")))
                             && (normalizeRole(s(v.get("role"))).equals(role)
-                                || legacyStaffRole(s(v.get("role")))
-                                    && (role.equals("admin") || role.equals("doctor")))
+                                && !legacyStaffRole(s(v.get("role"))))
                         ) {
                             found = v;
                             break;
@@ -726,21 +787,15 @@ public class Main {
                         return;
                     }
 
-                    if (legacyStaffRole(s(found.get("role")))) {
-                        // Older records used "staff" without an Admin/Doctor distinction.
-                        // The role selected at login gives that record its explicit role.
-                        found.put("role", role);
-                    }
-
-                    String token = UUID.randomUUID().toString();
-
-                    sessions.put(token, s(found.get("id")));
+                    String token = SESSION_MANAGER.create(s(found.get("id")));
+                    activity(s(found.get("username")), "Successful login",
+                            s(found.get("id")));
                     save();
 
                     x.getResponseHeaders().add(
                         "Set-Cookie",
                         "ql_session=" + token
-                            + "; Path=/; HttpOnly; SameSite=Lax"
+                            + "; " + sessionCookieAttributes()
                     );
 
                     send(x, 200, obj("user", safeUser(found)));
@@ -751,11 +806,14 @@ public class Main {
                 if (path.equals("/api/auth/logout")) {
                     String token = cookie(x, "ql_session");
 
-                    sessions.remove(token);
+                    SESSION_MANAGER.invalidate(token);
+                    CSRF_PROTECTION.invalidate(token);
+                    activity(u == null ? "SYSTEM" : s(u.get("username")), "Logout",
+                            u == null ? "" : s(u.get("id")));
 
                     x.getResponseHeaders().add(
                         "Set-Cookie",
-                        "ql_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+                        "ql_session=; Path=/; Max-Age=0; " + sessionCookieAttributes()
                     );
 
                     send(x, 200, obj("ok", true));
@@ -791,13 +849,11 @@ public class Main {
                         }
                     }
 
-                    String code = String.format(
-                        "%06d",
-                        RANDOM.nextInt(1000000)
-                    );
-
                     if (exists) {
-                        db.put("reset_" + id, code);
+                        String code = RESET_CODES.create(id);
+                        RESET_NOTIFIER.deliver(id,
+                                "DEMO verification code: " + code
+                                + ". This code expires in 10 minutes. No external email or SMS was sent.");
                         save();
                     }
 
@@ -806,9 +862,7 @@ public class Main {
                         200,
                         obj(
                             "message",
-                            "If the account exists, a verification code has been generated.",
-                            "demoCode",
-                            exists ? code : null
+                            "If the account exists, demo mode logs a verification code on the server; no email or SMS is sent."
                         )
                     );
                     return;
@@ -822,7 +876,7 @@ public class Main {
                     String id = s(b.get("identity"));
                     String code = s(b.get("code"));
 
-                    if (!code.equals(s(db.get("reset_" + id)))) {
+                    if (!RESET_CODES.verify(id, code)) {
                         send(
                             x,
                             400,
@@ -856,7 +910,8 @@ public class Main {
                         }
                     }
 
-                    db.remove("reset_" + id);
+                    RESET_CODES.invalidate(id);
+                    activity(id, "Password reset completed", id);
                     save();
 
                     send(x, 200, obj("ok", true));
@@ -912,7 +967,8 @@ public class Main {
                     Map<String, Object> created = addUser(
                         fullName, username, email, mobile, password, role
                     );
-                    activity(role.equals("admin") ? "Admin account created" : "Doctor account created");
+                    activity(s(u.get("username")), role.equals("admin") ? "Admin account created" : "Doctor account created",
+                            s(created.get("id")));
                     save();
                     send(x, 201, obj("user", safeUser(created)));
                     return;
@@ -928,6 +984,11 @@ public class Main {
                         return;
                     }
 
+                    if (!Boolean.TRUE.equals(b.get("consent"))) {
+                        send(x, 400, obj("error", "Privacy notice acknowledgement is required."));
+                        return;
+                    }
+
                     int age = integerField(b, "age", 0, 130);
                     String sex = required(b, "sex");
                     String category = required(b, "category");
@@ -938,7 +999,11 @@ public class Main {
                     u.put("category", category);
                     u.put("priority", queuePriority(patientType));
                     u.put("registered", true);
+                    u.put("privacyConsent", true);
+                    u.put("privacyConsentAt", Instant.now().toString());
 
+                    activity(s(u.get("username")), "Patient registration completed",
+                            s(u.get("id")));
                     save();
 
                     send(
@@ -1062,10 +1127,11 @@ public class Main {
                     );
 
                     list(db.get("appointments")).add(a);
+                    a.put("estimatedWaitMinutes",
+                            WAITING_TIME_ESTIMATOR.estimateMinutes(
+                                    a, list(db.get("appointments"))));
 
-                    activity(
-                        "Q" + q + " appointment booked by " + u.get("fullName")
-                    );
+                    activity(s(u.get("username")), "Appointment booked", s(a.get("id")));
 
                     save();
 
@@ -1087,6 +1153,9 @@ public class Main {
                             staff(u)
                             || s(a.get("patientId")).equals(s(u.get("id")))
                         ) {
+                            a.put("estimatedWaitMinutes",
+                                    WAITING_TIME_ESTIMATOR.estimateMinutes(
+                                            a, list(db.get("appointments"))));
                             out.add(a);
                         }
                     }
@@ -1125,7 +1194,7 @@ public class Main {
                     a.put("status", "Cancelled");
                     a.put("cancelledAt", Instant.now().toString());
 
-                    activity("Q" + a.get("queue") + " cancelled");
+                    activity(s(u.get("username")), "Appointment cancelled", s(a.get("id")));
 
                     save();
 
@@ -1248,7 +1317,8 @@ public class Main {
                             return;
                         }
                         next.put("status", "Checking");
-                        activity("Q" + next.get("queue") + " called next");
+                        activity(s(u.get("username")), "Queue status changed to Checking",
+                                s(next.get("id")));
                         save();
                         send(x, 200, obj("appointment", next));
                         return;
@@ -1341,12 +1411,8 @@ public class Main {
                         a.put("reassignedTo", nw.get("id"));
                         a.put("status", "Re-Assigned");
 
-                        activity(
-                            "Released slot Q"
-                            + a.get("queue")
-                            + " reassigned to walk-in Q"
-                            + q
-                        );
+                        activity(s(u.get("username")), "Released appointment slot reassigned",
+                                s(a.get("id")));
 
                         save();
 
@@ -1372,11 +1438,8 @@ public class Main {
                         return;
                     }
 
-                    activity(
-                        "Q" + a.get("queue")
-                        + " updated to "
-                        + a.get("status")
-                    );
+                    activity(s(u.get("username")), "Queue status changed to " + s(a.get("status")),
+                            s(a.get("id")));
 
                     save();
 
@@ -1432,12 +1495,8 @@ public class Main {
 
                     list(db.get("appointments")).add(a);
 
-                    activity(
-                        "Walk-in patient "
-                        + name
-                        + " added as Q"
-                        + q
-                    );
+                    activity(s(u.get("username")), "Walk-in patient registered",
+                            s(a.get("id")));
 
                     save();
 
@@ -1591,6 +1650,36 @@ public class Main {
         }
     }
 
+    static HttpServer createServer(int port) throws Exception {
+        InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
+        String keystorePath = System.getProperty("clinic.https.keystore");
+        String keystorePassword = System.getProperty("clinic.https.keystore.password");
+        if (keystorePath == null || keystorePath.isBlank()) {
+            if (keystorePassword != null && !keystorePassword.isBlank()) {
+                throw new IllegalArgumentException("HTTPS keystore path is required.");
+            }
+            return HttpServer.create(address, 0);
+        }
+        if (keystorePassword == null || keystorePassword.isBlank()) {
+            throw new IllegalArgumentException("HTTPS keystore password is required.");
+        }
+
+        char[] password = keystorePassword.toCharArray();
+        KeyStore keyStore = KeyStore.getInstance("PKCS12");
+        try (FileInputStream input = new FileInputStream(keystorePath)) {
+            keyStore.load(input, password);
+        }
+        KeyManagerFactory keyManagers = KeyManagerFactory.getInstance(
+                KeyManagerFactory.getDefaultAlgorithm());
+        keyManagers.init(keyStore, password);
+        SSLContext sslContext = SSLContext.getInstance("TLS");
+        sslContext.init(keyManagers.getKeyManagers(), null, new SecureRandom());
+
+        HttpsServer httpsServer = HttpsServer.create(address, 0);
+        httpsServer.setHttpsConfigurator(new HttpsConfigurator(sslContext));
+        return httpsServer;
+    }
+
     // START SERVER - AUTOMATIC PORT SELECTION
     public static void main(String[] args) throws Exception {
         load();
@@ -1606,10 +1695,7 @@ public class Main {
             }
 
             try {
-                server = HttpServer.create(
-                    new InetSocketAddress(tryPort),
-                    0
-                );
+                server = createServer(tryPort);
 
                 actualPort = tryPort;
                 break;
@@ -1638,16 +1724,22 @@ public class Main {
         System.out.println("======================================");
         System.out.println("Server started successfully!");
         System.out.println(
-            "Website: http://localhost:" + actualPort
+            "Website: "
+            + (httpsConfigured() ? "https://localhost:" : "http://localhost:")
+            + actualPort
         );
         System.out.println("--------------------------------------");
-        System.out.println("Demo staff accounts:");
-        System.out.println(
-            "Admin: admin@clinic.local / admin123"
-        );
-        System.out.println(
-            "Doctor: doctor@clinic.local / doctor123"
-        );
+        System.out.println("Initial staff credentials:");
+        if (!hasConfiguredBootstrapPassword("clinic.admin.password")) {
+            System.out.println("Admin: admin@clinic.local / " + ADMIN_BOOTSTRAP_PASSWORD);
+        } else {
+            System.out.println("Admin: configured through environment/system property");
+        }
+        if (!hasConfiguredBootstrapPassword("clinic.doctor.password")) {
+            System.out.println("Doctor: doctor@clinic.local / " + DOCTOR_BOOTSTRAP_PASSWORD);
+        } else {
+            System.out.println("Doctor: configured through environment/system property");
+        }
         System.out.println("======================================");
         System.out.println();
     }
@@ -1795,54 +1887,16 @@ public class Main {
         String stored = s(user.get("password"));
 
         if (stored.startsWith("pbkdf2$")) {
-            try {
-                String[] p = stored.split("\\$", -1);
-
-                if (p.length != 4) {
-                    return false;
-                }
-
-                byte[] salt = Base64.getDecoder().decode(p[2]);
-                byte[] expected = Base64.getDecoder().decode(p[3]);
-
-                return MessageDigest.isEqual(
-                    expected,
-                    pbkdf2(
-                        password,
-                        salt,
-                        Integer.parseInt(p[1]),
-                        expected.length * 8
-                    )
-                );
-
-            } catch (Exception e) {
-                return false;
-            }
+            boolean valid = new Pbkdf2PasswordHasher().verify(password, stored);
+            if (valid) user.put("password", hash(password));
+            return valid;
         }
 
-        boolean valid = MessageDigest.isEqual(
-            stored.getBytes(StandardCharsets.UTF_8),
-            legacyHash(password).getBytes(StandardCharsets.UTF_8)
-        );
-
-        if (valid) {
-            user.put("password", hash(password));
+        if (stored.startsWith("bcrypt$")) {
+            return PASSWORD_HASHER.verify(password, stored);
         }
 
-        return valid;
-    }
-
-    static String legacyHash(String x) {
-        try {
-            return Base64.getEncoder().encodeToString(
-                MessageDigest
-                    .getInstance("SHA-256")
-                    .digest(x.getBytes(StandardCharsets.UTF_8))
-            );
-
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException(e);
-        }
+        return false;
     }
 
     static int parsePort(String value) {

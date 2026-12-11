@@ -53,6 +53,8 @@ The prototype enforces Monday to Friday, 8:00 AM to 5:00 PM, with lunch break fr
 ## 10. Security and Privacy
 The prototype hashes passwords and uses role checks and session cookies. It is intended for demonstration and development, not direct production use with real patient information. A production version should use Argon2id/bcrypt, HTTPS, secure session storage, CSRF protection, database access controls, audit logging, encrypted backups, staff account approval, verified OTP delivery, privacy notices, and a formal privacy/security review.
 
+Task 6.01 implementation adds bcrypt password hashing, SQLite document storage with JSON migration, CSRF tokens, expiring in-memory sessions, expiring reset codes, structured audit entries, verified backup creation, privacy consent acknowledgement, and replaceable waiting-time estimation. HTTPS, external email/SMS delivery, backup restoration, and formal Philippine data-protection compliance require separate verified production work.
+
 ## 11. Implementation Phases
 1. Confirm clinic workflow, user roles, and requirements.
 2. Implement authentication, patient registration, and appointment scheduling.

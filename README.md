@@ -31,13 +31,13 @@ Open PowerShell in the project folder (the folder containing **README.md**) and 
 
 ~~~powershell
 New-Item -ItemType Directory -Force out
-javac -d out src\java\*.java
+javac -encoding UTF-8 -cp "lib\sqlite-jdbc-3.46.1.3.jar;lib\slf4j-api-2.0.16.jar;lib\jbcrypt-0.4.jar" -d out src\java\*.java src\test\*.java
 ~~~
 
 Start the application:
 
 ~~~powershell
-java -cp out Main
+java -cp "out;lib\sqlite-jdbc-3.46.1.3.jar;lib\slf4j-api-2.0.16.jar;lib\jbcrypt-0.4.jar" Main
 ~~~
 
 ### Choosing an appointment schedule
@@ -45,8 +45,9 @@ java -cp out Main
 The default schedule is `ClinicSchedule` (weekdays, 8:00 AM–5:00 PM). Choose another rule at startup without changing application code:
 
 ~~~powershell
-java -Dappointment.slot.policy=ExtendedHoursClinicSchedule -cp out Main
-java -Dappointment.slot.policy=SaturdayClinicSchedule -cp out Main
+$appClasspath = "out;lib\sqlite-jdbc-3.46.1.3.jar;lib\slf4j-api-2.0.16.jar;lib\jbcrypt-0.4.jar"
+java -Dappointment.slot.policy=ExtendedHoursClinicSchedule -cp $appClasspath Main
+java -Dappointment.slot.policy=SaturdayClinicSchedule -cp $appClasspath Main
 ~~~
 
 To add a schedule, put a no-argument class that implements `AppointmentSlotPolicy` on the classpath, then set `appointment.slot.policy` to its class name.
@@ -54,6 +55,20 @@ To add a schedule, put a no-argument class that implements `AppointmentSlotPolic
 **Note:** Make sure **Main** is the correct entry-point class containing the **main()** method. If the project uses a separate Java HTTP server, start the appropriate server class instead.
 
 To stop the application, press **Ctrl+C** in the terminal.
+
+### Storage and first-run credentials
+
+SQLite is the default storage backend (`data\clinic.db`). If an older JSON store exists at `data\store.json` and the SQLite database is empty, the application imports it into SQLite. After a successful import, the plaintext JSON source file is removed. To select the replaceable JSON repository explicitly, launch with `-Dclinic.storage.backend=json`; `-Ddatabase.path=...` and `-Ddata.path=...` override the default data locations.
+
+On first run, random admin and doctor passwords are generated and printed to the server console. To supply your own passwords, set `CLINIC_ADMIN_PASSWORD` and `CLINIC_DOCTOR_PASSWORD` in the environment before launching; configured values must be at least 12 characters. Do not put credentials in source files or commit them.
+
+Password reset uses a demo notification adapter that writes a clearly labeled code to the server console. It does not send email or SMS.
+
+HTTPS can be enabled with a PKCS12 keystore using `-Dclinic.https.keystore=<path>` and `-Dclinic.https.keystore.password=<secret>`; the password should be supplied through deployment configuration, not committed. HTTPS has not been verified with a production certificate. Without a configured keystore and password, the local server uses loopback-only HTTP.
+
+### Bundled runtime dependencies
+
+The runnable dependencies are included under `lib\`: Xerial SQLite JDBC `3.46.1.3`, SLF4J API `2.0.16`, and jbcrypt `0.4`. Include all three in compile and runtime classpaths as shown above.
 
 ## Using the app
 

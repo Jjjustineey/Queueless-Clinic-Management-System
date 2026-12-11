@@ -130,6 +130,14 @@ After registration, patients can monitor their queue number, queue position, and
 - **docs/class-ownership.md**: Class ownership and member assignments
 - **diagrams/**: UML diagrams and other system diagrams
 
+## UML diagrams
+
+1. [Class Diagram (.drawio)](./diagrams/class-diagram.drawio) | [PNG](./diagrams/class-diagram.png)
+2. [Use-Case Diagram (.drawio)](./diagrams/use-case-diagram.drawio) | [PNG](./diagrams/use-case-diagram.png)
+3. [Sequence Diagram (.drawio)](./diagrams/sequence-diagram.drawio) | [PNG](./diagrams/sequence-diagram.png)
+
+These diagrams reflect the final Java implementation. The repository does not include Kaneo credentials or an accessible Kaneo project URL, so direct Kaneo linking could not be performed. Use the repository-relative links above in Kaneo or add the corresponding GitHub URLs manually.
+
 ## Folder structure
 
 ~~~text

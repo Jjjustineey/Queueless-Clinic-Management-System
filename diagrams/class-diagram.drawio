@@ -1,0 +1,170 @@
+<mxfile host="app.diagrams.net" agent="Copilot SDK" version="24.7.17" type="device">
+  <diagram id="class-diagram" name="Class Diagram">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1500" math="0" shadow="0">
+      <root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="header" value="QueueLess Clinic Management System - Class Diagram" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#102C55;strokeColor=#102C55;fontColor=#FFFFFF;fontSize=24;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="520" y="20" width="1260" height="80" as="geometry"/></mxCell>
+<mxCell id="user" value="User
+— id: String
+— fullName: String
+— username: String
+— email: String
+— mobile: String
+— passwordHash: String
+— role: UserRole
++ User(...)
++ getId(): String
++ getFullName(): String
++ matchesLoginIdentity(String): boolean" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="260" y="140" width="260" height="210" as="geometry"/></mxCell>
+<mxCell id="staff" value="ClinicStaff
+— staffId: String
++ ClinicStaff(...)
+# ClinicStaff(..., UserRole)
++ getStaffId(): String" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="620" y="140" width="250" height="150" as="geometry"/></mxCell>
+<mxCell id="doctor" value="Doctor
+— doctorId: String
++ Doctor(...)
++ getDoctorId(): String" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="620" y="350" width="250" height="130" as="geometry"/></mxCell>
+<mxCell id="patient" value="Patient
+— patientInfo: String
+— category: String
+— patientRecord: PatientRecord
+— appointments: List&lt;Appointment&gt;
+— queueEntries: List&lt;QueueEntry&gt;
++ getQueuePriority(): int = 0
++ registerInformation(...): void
++ bookAppointment(Appointment): void
++ cancelEligibleAppointment(Appointment): void
++ viewHistory(): List&lt;Appointment&gt;" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="250" y="410" width="280" height="270" as="geometry"/></mxCell>
+<mxCell id="regular" value="RegularPatient
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="40" y="760" width="220" height="100" as="geometry"/></mxCell>
+<mxCell id="pregnant" value="PregnantPatient
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="280" y="760" width="220" height="100" as="geometry"/></mxCell>
+<mxCell id="senior" value="SeniorCitizenPatient
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="520" y="760" width="230" height="100" as="geometry"/></mxCell>
+<mxCell id="pwd" value="PWDPatient
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="770" y="760" width="220" height="100" as="geometry"/></mxCell>
+<mxCell id="guardian" value="LegalGuardianPatient
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1010" y="760" width="240" height="100" as="geometry"/></mxCell>
+<mxCell id="appointment" value="Appointment
+— appointmentId: String
+— date: LocalDate
+— time: LocalTime
+— status: AppointmentStatus
+— walkIn: boolean
+— patient: Patient
+— medicalService: MedicalService
+— slotPolicy: AppointmentSlotPolicy
+— doctor: Doctor
+— queueEntry: QueueEntry
++ book(): void
++ updateStatus(AppointmentStatus): void
++ cancel/complete/markNoShow/reassign(): void
++ assignDoctor(Doctor): void
++ assignQueueEntry(QueueEntry): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="980" y="140" width="330" height="300" as="geometry"/></mxCell>
+<mxCell id="record" value="PatientRecord
+— recordId: String
+— patientInformation: String
+— appointmentHistory: String
+— appointments: List&lt;Appointment&gt;
++ updatePatientInformation(String): void
++ addAppointment(Appointment): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="980" y="500" width="280" height="190" as="geometry"/></mxCell>
+<mxCell id="service" value="MedicalService
+— serviceId: String
+— name: String
+— description: String
++ getServiceId(): String
++ getName(): String
++ getDescription(): String" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1380" y="140" width="250" height="150" as="geometry"/></mxCell>
+<mxCell id="queue" value="QueueEntry
+— queueNumber: int
+— queuePosition: int
+— status: QueueStatus
+— waitingEstimate: String
+— patient: Patient
+— appointment: Appointment
++ updateQueuePosition(int): void
++ updateWaitingEstimate(String): void
++ startChecking/complete/markNoShow/cancel(): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1380" y="380" width="300" height="240" as="geometry"/></mxCell>
+<mxCell id="workflow" value="ClinicWorkflow
+— patient: Patient
+— doctor: Doctor
+— clinicStaff: ClinicStaff
+— patientRecord: PatientRecord
+— appointment: Appointment
+— queueEntry: QueueEntry
++ run(): void
++ staffView(): String
++ callNext(): String
++ completeConsultation(): String" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1380" y="710" width="300" height="190" as="geometry"/></mxCell>
+<mxCell id="slotinterface" value="«interface» AppointmentSlotPolicy
++ isAvailable(LocalDate, LocalTime): boolean
++ validateAppointmentSlot(LocalDate, LocalTime): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1740" y="140" width="360" height="120" as="geometry"/></mxCell>
+<mxCell id="schedule" value="ClinicSchedule
+— operatingDays: String
+— openingTime: LocalTime
+— closingTime: LocalTime
+— lunchBreak: String
+— availableSlots: String
++ isAvailable(...): boolean
++ validateAppointmentSlot(...): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1740" y="320" width="300" height="180" as="geometry"/></mxCell>
+<mxCell id="extended" value="ExtendedHoursClinicSchedule" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1660" y="560" width="260" height="80" as="geometry"/></mxCell>
+<mxCell id="saturday" value="SaturdayClinicSchedule" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1940" y="560" width="240" height="80" as="geometry"/></mxCell>
+<mxCell id="sunday" value="SundayClinicSchedule" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1660" y="660" width="240" height="80" as="geometry"/></mxCell>
+<mxCell id="priority" value="«interface» QueuePriorityPolicy
++ getQueuePriority(): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="40" y="140" width="280" height="100" as="geometry"/></mxCell>
+<mxCell id="policyfactory" value="AppointmentSlotPolicies
++ createConfigured(): AppointmentSlotPolicy" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1740" y="760" width="360" height="100" as="geometry"/></mxCell>
+<mxCell id="recordrepo" value="«interface» DocumentRepository
++ load(): Map
++ save(Map): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="40" y="930" width="300" height="100" as="geometry"/></mxCell>
+<mxCell id="session" value="«interface» SessionManager
++ create(String): String
++ userId(String): String
++ invalidate(String): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="360" y="930" width="300" height="100" as="geometry"/></mxCell>
+<mxCell id="hasher" value="«interface» PasswordHasher
++ hash(String): String
++ verify(String, String): boolean" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="680" y="930" width="300" height="100" as="geometry"/></mxCell>
+<mxCell id="waiting" value="«interface» WaitingTimeEstimator
++ estimateMinutes(Map, List&lt;Object&gt;): int" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1000" y="930" width="360" height="100" as="geometry"/></mxCell>
+<mxCell id="audit" value="«interface» AuditLogger
++ record(String, String, String): void" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1380" y="930" width="300" height="100" as="geometry"/></mxCell>
+<mxCell id="main" value="Main
++ main(String[]): void
++ handle(HttpExchange): void
+— web/API routes and persistent Maps" style="shape=swimlane;html=1;startSize=32;horizontal=1;rounded=1;fillColor=#DCEBFF;strokeColor=#0B2E5C;fontColor=#101820;fontSize=13;" vertex="1" parent="1"><mxGeometry x="1740" y="930" width="360" height="140" as="geometry"/></mxCell>
+<mxCell id="inh0" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="staff" target="user"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh1" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="doctor" target="staff"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh2" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="patient" target="user"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh3" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="regular" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh4" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="pregnant" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh5" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="senior" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh6" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="pwd" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh7" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="guardian" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh8" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="extended" target="schedule"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh9" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="saturday" target="schedule"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="inh10" value="extends" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="sunday" target="schedule"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="impl_patient_priority" value="implements" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="patient" target="priority"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="impl_schedule" value="implements" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;endFill=0;strokeColor=#52677A;" edge="1" parent="1" source="schedule" target="slotinterface"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc0" value="patientRecord 0..1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="patient" target="record"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc1" value="appointments 0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="patient" target="appointment"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc2" value="queueEntries 0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="patient" target="queue"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc3" value="appointments 0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="record" target="appointment"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc4" value="medicalService 0..1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="appointment" target="service"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc5" value="slotPolicy 0..1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="appointment" target="slotinterface"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc6" value="doctor 0..1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="appointment" target="doctor"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc7" value="queueEntry 0..1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="appointment" target="queue"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc8" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="workflow" target="appointment"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc9" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="workflow" target="patient"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc10" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="workflow" target="record"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc11" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="main" target="recordrepo"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc12" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="main" target="session"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="assoc13" value="uses" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;strokeColor=#888888;" edge="1" parent="1" source="main" target="hasher"><mxGeometry relative="1" as="geometry"/></mxCell>
+<mxCell id="legend" value="LEGEND
+Encapsulation: — private, + public, # protected
+Inheritance: solid arrow + hollow triangle
+Polymorphism: overridden getQueuePriority()
+Abstraction: dashed arrow + hollow triangle" style="rounded=1;html=1;fillColor=#FFF8DC;strokeColor=#C9A227;fontSize=14;" vertex="1" parent="1"><mxGeometry x="40" y="1180" width="600" height="180" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

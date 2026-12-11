@@ -58,7 +58,11 @@ To stop the application, press **Ctrl+C** in the terminal.
 
 ### Storage and first-run credentials
 
-SQLite is the default storage backend (`data\clinic.db`). If an older JSON store exists at `data\store.json` and the SQLite database is empty, the application imports it into SQLite. After a successful import, the plaintext JSON source file is removed. To select the replaceable JSON repository explicitly, launch with `-Dclinic.storage.backend=json`; `-Ddatabase.path=...` and `-Ddata.path=...` override the default data locations.
+SQLite is the authoritative storage backend (`data\clinic.db`). The application also writes credential-free CSV snapshots to `data\csv\patients.csv`, `data\csv\appointments.csv`, and `data\csv\queues.csv`. SQLite is saved first; CSV is a recovery/export format for patient profile, appointment, and queue data only. At startup, CSV rows are imported only when their IDs are absent from SQLite; existing SQLite records always win, and repeated imports do not create duplicates. Appointment and queue rows link by appointment ID, and both link to patients by patient ID. CSV files never contain passwords, password hashes, usernames, sessions, or reset codes. If patient profiles are recovered without their SQLite account records, they remain staff-visible patient records and do not become login accounts.
+
+Missing CSV files are treated as empty and reported. Invalid CSV rows are skipped with a warning; the affected CSV file is preserved and is not overwritten. CSV writes use UTF-8, quoted fields, and a temporary file before replacement. The CSV directory can be changed for testing or deployment with `-Dclinic.csv.directory=<path>`.
+
+If an older JSON store exists at `data\store.json` and the SQLite database is empty, the application imports it into SQLite. After a successful import, the plaintext JSON source file is removed. To select the replaceable JSON repository explicitly, launch with `-Dclinic.storage.backend=json`; `-Ddatabase.path=...` and `-Ddata.path=...` override the default data locations.
 
 On first run, random admin and doctor passwords are generated and printed to the server console. To supply your own passwords, set `CLINIC_ADMIN_PASSWORD` and `CLINIC_DOCTOR_PASSWORD` in the environment before launching; configured values must be at least 12 characters. Do not put credentials in source files or commit them.
 
@@ -110,6 +114,7 @@ After registration, patients can monitor their queue number, queue position, and
 - **src/java/ClinicSchedule.java**: Clinic schedules
 - **src/java/ClinicStaff.java**: Clinic staff information and operations
 - **src/java/ClinicWorkflow.java**: Clinic processes and workflows
+- **src/java/CsvDataStorage.java**: Credential-free CSV snapshots and recovery for patient, appointment, and queue records
 - **src/java/Doctor.java**: Doctor information and management
 - **src/java/Main.java**: Main application entry point
 - **src/java/MedicalService.java**: Available medical services
@@ -119,6 +124,7 @@ After registration, patients can monitor their queue number, queue position, and
 - **src/java/QueueStatus.java**: Queue statuses
 - **src/java/User.java**: User information and account management
 - **src/java/UserRole.java**: System user roles
+- **src/test/CsvDataStorageTest.java**: CSV integrity, recovery, and restart tests
 - **src/test/ClinicSystemTest.java** and **src/test/ValidationTest.java**: Lightweight Java tests
 - **docs/proposal.md**: Project proposal
 - **docs/class-ownership.md**: Class ownership and member assignments

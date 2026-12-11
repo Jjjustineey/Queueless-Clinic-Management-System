@@ -4,7 +4,7 @@ Verification date: 2026-12-11
 
 ## Official Requirement Source
 
-No separate SHOULD requirement table or task-specific requirement file was present in the repository. The requirement descriptions below are the exact SHOULD items supplied for Task 6.01, with the proposal's implementation notes used as project context. Items marked "Implemented" have executable evidence; items marked "Partially implemented" have limitations documented below.
+No separate official SHOULD requirement table or task-specific requirement file was present in the repository. The requirement descriptions below reflect the supplied Task 6.01 and Task 6.02 requirements, with the proposal's implementation notes used as project context. Items marked "Implemented" have executable evidence; items marked "Partially implemented" have limitations documented below.
 
 ## Requirement Mapping
 
@@ -21,12 +21,14 @@ No separate SHOULD requirement table or task-specific requirement file was prese
 | SHOULD-09 | Reliable backups, separate interface, verify success, avoid public routes. | No backup service. | SQLite backup file creation and verification. | `BackupService`, `DirectoryBackupService`, `/api/admin/backup` | Implemented creation/verification; restore not implemented |
 | SHOULD-10 | Privacy/data minimization/access restrictions and Philippine-data-protection considerations. | Role checks and profile restrictions existed. | Documentation and access-review evidence. | `Main`, patient/staff routes, privacy notice | Partially implemented; no qualified legal review |
 | SHOULD-11 | Waiting-time estimates from queue position and priority. | Frontend hardcoded 30 minutes per ahead position. | Server-side replaceable estimator. | `WaitingTimeEstimator`, `QueueWaitingTimeEstimator`, `Main`, `app.js` | Implemented |
+| SHOULD-12 | Save and reload patient, appointment, and queue data using CSV without persisting authentication secrets. | SQLite document storage is authoritative. | Credential-free CSV snapshots, ID-based recovery merge, and safe invalid-file handling. | `CsvDataStorage`, `Main`, `CsvDataStorageTest` | Implemented; SQLite wins ID conflicts, and CSV restores only records missing from SQLite. |
 
 ## Implemented Classes and Interfaces
 
 - `DocumentRepository`
 - `JsonDocumentRepository`
 - `SQLiteDocumentRepository`
+- `CsvDataStorage`
 - `PasswordHasher`
 - `Pbkdf2PasswordHasher`
 - `BcryptPasswordHasher`
@@ -61,6 +63,7 @@ Modified components include `Main`, `src/web/app.js`, existing Java tests, and b
 | Suite | Actual result |
 |---|---|
 | Java compilation | PASS |
+| CsvDataStorageTest | 15 passed, 0 failed |
 | CoreClassesTest | 52 passed, 0 failed |
 | ValidationTest | 10 passed, 0 failed |
 | ClinicSystemTest | 29 passed, 0 failed |
@@ -93,6 +96,7 @@ Review date: 2026-12-11
 - An actual backup file was created under `backups/` and returned `verified=true` from the administrator API.
 - SQLite audit entries contained `actor`, `action`, `affectedRecord`, and `time` fields.
 - Compilation and all final suites passed: CoreClassesTest 52/52, ValidationTest 10/10, ClinicSystemTest 29/29, ShouldRequirementsTest 23/23, and console workflow PASS.
+- Task 6.02 CSV tests passed 15/15, including separate-JVM SQLite restart and CSV recovery into a fresh SQLite database. Patient passwords, password hashes, and usernames were absent from the CSV snapshots.
 - Fixed credential hardcoding: staff bootstrap accounts now use environment/system properties or random one-time passwords; startup emitted no fixed admin123/doctor123 literals.
 - Fixed unsalted legacy password acceptance: passwords outside bcrypt/PBKDF2 formats are rejected.
 - Fixed legacy staff role escalation: legacy `staff` records no longer select or persist Doctor/Admin roles during login.

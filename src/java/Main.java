@@ -44,8 +44,12 @@ public class Main {
     static final Path DATABASE = Paths.get(
             System.getProperty("database.path", ROOT.resolve("data/clinic.db").toString()))
             .toAbsolutePath().normalize();
+    static final Path CSV_DIRECTORY = Paths.get(
+            System.getProperty("clinic.csv.directory", ROOT.resolve("data/csv").toString()))
+            .toAbsolutePath().normalize();
     static final Path STORAGE_PATH = STORAGE_BACKEND.equalsIgnoreCase("json") ? DATA : DATABASE;
     static final DocumentRepository DOCUMENT_REPOSITORY = createDocumentRepository();
+    static final CsvDataStorage CSV_DATA_STORAGE = new CsvDataStorage(CSV_DIRECTORY);
     static final BackupService BACKUP_SERVICE = new DirectoryBackupService(
             STORAGE_PATH,
             ROOT.resolve("backups"));
@@ -97,6 +101,12 @@ public class Main {
         } catch (RuntimeException exception) {
             throw new IllegalStateException("Could not save clinic data", exception);
         }
+        try {
+            CSV_DATA_STORAGE.save(db);
+        } catch (CsvDataStorage.CsvStorageException exception) {
+            System.err.println("CSV snapshot warning: SQLite data was saved, but "
+                    + exception.getMessage());
+        }
     }
 
     static synchronized void load() {
@@ -120,6 +130,12 @@ public class Main {
             }
 
             ensureDatabaseShape();
+            int importedCsvRecords = CSV_DATA_STORAGE.loadInto(db);
+            if (importedCsvRecords > 0) {
+                DOCUMENT_REPOSITORY.save(db);
+                System.out.println("Imported " + importedCsvRecords
+                        + " CSV patient/appointment records into SQLite.");
+            }
             AUDIT_LOGGER = new JsonAuditLogger(db);
 
         } catch (Exception e) {
@@ -348,6 +364,17 @@ public class Main {
             }
         }
 
+        return null;
+    }
+
+    static Map<String, Object> findPatientRecord(String id) {
+        Map<String, Object> account = findUser(id);
+        if (patient(account)) return account;
+
+        for (Object value : list(db.get("patientRecords"))) {
+            Map<String, Object> record = map(value);
+            if (s(record.get("id")).equals(id)) return record;
+        }
         return null;
     }
 
@@ -1515,23 +1542,28 @@ public class Main {
                     }
 
                     List<Object> p = new ArrayList<>();
+                    Map<String, Map<String, Object>> uniquePatients = new LinkedHashMap<>();
 
                     for (Object z : list(db.get("users"))) {
                         Map<String, Object> v = map(z);
 
                         if (patient(v)) {
-                            p.add(
-                                obj(
-                                    "id", v.get("id"),
-                                    "fullName", v.get("fullName"),
-                                    "age", v.get("age"),
-                                    "sex", v.get("sex"),
-                                    "mobile", v.get("mobile"),
-                                    "email", v.get("email"),
-                                    "category", v.get("category")
-                                )
-                            );
+                            uniquePatients.put(s(v.get("id")), v);
                         }
+                    }
+                    for (Object value : list(db.get("patientRecords"))) {
+                        Map<String, Object> record = map(value);
+                        uniquePatients.putIfAbsent(s(record.get("id")), record);
+                    }
+                    for (Map<String, Object> record : uniquePatients.values()) {
+                        p.add(obj(
+                                "id", record.get("id"),
+                                "fullName", record.get("fullName"),
+                                "age", record.get("age"),
+                                "sex", record.get("sex"),
+                                "mobile", record.get("mobile"),
+                                "email", record.get("email"),
+                                "category", record.get("category")));
                     }
 
                     send(x, 200, obj("patients", p));
@@ -1552,7 +1584,7 @@ public class Main {
                         "/api/staff/patient/".length()
                     );
 
-                    Map<String, Object> p = findUser(id);
+                    Map<String, Object> p = findPatientRecord(id);
 
                     if (p == null) {
                         send(x, 404, obj("error", "Patient not found."));
@@ -1747,6 +1779,10 @@ public class Main {
     static void ensureDatabaseShape() {
         if (!(db.get("users") instanceof List)) {
             db.put("users", new ArrayList<>());
+        }
+
+        if (!(db.get("patientRecords") instanceof List)) {
+            db.put("patientRecords", new ArrayList<>());
         }
 
         if (!(db.get("appointments") instanceof List)) {

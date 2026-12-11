@@ -132,11 +132,18 @@ After registration, patients can monitor their queue number, queue position, and
 
 ## UML diagrams
 
-1. [Class Diagram (.drawio)](./diagrams/class-diagram.drawio) | [PNG](./diagrams/class-diagram.png)
-2. [Use-Case Diagram (.drawio)](./diagrams/use-case-diagram.drawio) | [PNG](./diagrams/use-case-diagram.png)
-3. [Sequence Diagram (.drawio)](./diagrams/sequence-diagram.drawio) | [PNG](./diagrams/sequence-diagram.png)
+1. [Class Diagram (.drawio)](./diagrams/class-diagram.drawio) | [PNG preview](./diagrams/class-diagram.png)
+   - Three pages: Accounts and Patient Hierarchy, Appointment and Queue Management, Scheduling and Supporting Services.
+2. [Use-Case Diagram (.drawio)](./diagrams/use-case-diagram.drawio) | [PNG preview](./diagrams/use-case-diagram.png)
+   - One page covering implemented visitor, patient, clinic staff, doctor, and administrator functionality.
+3. [Sequence Diagram (.drawio)](./diagrams/sequence-diagram.drawio) | [PNG preview](./diagrams/sequence-diagram.png)
+   - Five pages: Registration and Login, Appointment Booking, Scheduling and Validation, Queue Management, and Appointment Status Updates.
 
-These diagrams reflect the final Java implementation. The repository does not include Kaneo credentials or an accessible Kaneo project URL, so direct Kaneo linking could not be performed. Use the repository-relative links above in Kaneo or add the corresponding GitHub URLs manually.
+These diagrams document the final Java implementation. Direct Kaneo linking is unavailable because this repository contains no Kaneo credentials or Kaneo project URL. To link them manually in Kaneo, open the Kaneo project page, choose **Add/Edit Project Link**, and use these GitHub links:
+
+- [GitHub Class Diagram](https://github.com/Jjjustineey/Queueless-Clinic-Management-System/blob/main/diagrams/class-diagram.drawio)
+- [GitHub Use-Case Diagram](https://github.com/Jjjustineey/Queueless-Clinic-Management-System/blob/main/diagrams/use-case-diagram.drawio)
+- [GitHub Sequence Diagram](https://github.com/Jjjustineey/Queueless-Clinic-Management-System/blob/main/diagrams/sequence-diagram.drawio)
 
 ## Folder structure
 

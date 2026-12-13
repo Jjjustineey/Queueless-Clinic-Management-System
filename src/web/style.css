@@ -54,3 +54,4 @@ input,select,textarea { border:1px solid #cbdcd8; border-radius:12px; min-height
 .modal-card { border-radius:24px; box-shadow:0 28px 90px rgba(13,41,43,.25); }
 :focus-visible { outline:3px solid #27a79a; outline-offset:3px; }
 @media (max-width:760px) { .hero { padding-top:56px; } .hero-art { min-height:300px; } .trust-strip { margin:0 16px 24px; } .topbar { padding-inline:16px; } }
+.field.consent-field{display:flex;align-items:flex-start;gap:8px}.field.consent-field input[type=checkbox]{width:16px;height:16px;min-height:16px;flex:0 0 16px;padding:0;margin:2px 0 0;border-radius:3px;accent-color:var(--teal)}

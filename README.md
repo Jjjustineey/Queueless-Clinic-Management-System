@@ -49,6 +49,27 @@ Assignments reflect the task list, ownership record, repository history, and imp
 6. Open **http://localhost:8080** in a browser. If that port is busy, the application tries the next available ports and prints the actual website URL in the terminal.
 7. Stop the server with **Ctrl+C** in that terminal.
 
+## Swing GUI
+
+Compile the application and Swing GUI:
+
+```powershell
+New-Item -ItemType Directory -Force out
+javac -encoding UTF-8 -cp "lib\*" -d out src\java\*.java
+```
+
+Start the Swing interface:
+
+```powershell
+java -cp "out;lib\*" ClinicSwing
+```
+
+The Swing interface uses the existing `ClinicWorkflow` application class. The original console interface remains available:
+
+```powershell
+java -cp "out;lib\*" ClinicConsole
+```
+
 ## Database and Storage
 
 By default, the SQLite database is created at `data\clinic.db`, relative to the project root. CSV data exports are stored in `data\csv\`. Keep the terminal working directory at the project root so the application can find its web files and storage folders.

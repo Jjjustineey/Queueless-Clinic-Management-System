@@ -1,5 +1,7 @@
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collections;
+import java.util.List;
 
 public class ClinicWorkflow {
     private record AppointmentSlot(LocalDate date, LocalTime time) { }
@@ -10,6 +12,8 @@ public class ClinicWorkflow {
     private PatientRecord patientRecord;
     private Appointment appointment;
     private QueueEntry queueEntry;
+    private MedicalService medicalService;
+    private AppointmentSlotPolicy appointmentSlotPolicy;
     private boolean started;
 
     public void run() {
@@ -56,13 +60,13 @@ public class ClinicWorkflow {
         patientRecord = new PatientRecord("R001", patient.getPatientInfo());
         patient.attachPatientRecord(patientRecord);
 
-        MedicalService service = new MedicalService(
+        medicalService = new MedicalService(
                 "MS001", "General Consultation", "General health consultation");
-        AppointmentSlotPolicy schedule = AppointmentSlotPolicies.createConfigured();
-        AppointmentSlot slot = findNextAvailableSlot(schedule);
+        appointmentSlotPolicy = AppointmentSlotPolicies.createConfigured();
+        AppointmentSlot slot = findNextAvailableSlot(appointmentSlotPolicy);
 
         appointment = new Appointment(
-                "A001", patient, service, schedule,
+                "A001", patient, medicalService, appointmentSlotPolicy,
                 slot.date(), slot.time(), false);
         appointment.assignDoctor(doctor);
         appointment.book();
@@ -76,7 +80,7 @@ public class ClinicWorkflow {
 
         System.out.println("Appointment booked for " + patient.getFullName()
                 + " with " + doctor.getFullName() + ".");
-        System.out.println("Service: " + service.getName()
+        System.out.println("Service: " + medicalService.getName()
                 + " | date: " + slot.date()
                 + " | time: " + slot.time());
         System.out.println("Queue entry Q" + queueEntry.getQueueNumber()
@@ -138,6 +142,52 @@ public class ClinicWorkflow {
         patientRecord.addAppointment(appointment);
         return "Appointment " + appointment.getAppointmentId()
                 + " and queue Q" + queueEntry.getQueueNumber() + " marked completed.";
+    }
+
+    public boolean isStarted() {
+        return started;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public PatientRecord getPatientRecord() {
+        return patientRecord;
+    }
+
+    public Appointment getAppointment() {
+        return appointment;
+    }
+
+    public List<Appointment> getAppointments() {
+        if (!started || patient == null) return Collections.emptyList();
+        return patient.getAppointments();
+    }
+
+    public QueueEntry getQueueEntry() {
+        return queueEntry;
+    }
+
+    public List<QueueEntry> getQueueEntries() {
+        if (!started || patient == null) return Collections.emptyList();
+        return patient.getQueueEntries();
+    }
+
+    public ClinicStaff getClinicStaff() {
+        return clinicStaff;
+    }
+
+    public Doctor getDoctor() {
+        return doctor;
+    }
+
+    public MedicalService getMedicalService() {
+        return medicalService;
+    }
+
+    public AppointmentSlotPolicy getAppointmentSlotPolicy() {
+        return appointmentSlotPolicy;
     }
 
     private static AppointmentSlot findNextAvailableSlot(AppointmentSlotPolicy schedule) {

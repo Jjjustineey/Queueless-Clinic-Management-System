@@ -38,6 +38,7 @@
             <a href="#home" onclick="go('home'); return false">Home</a>
             <a href="#about" onclick="go('about'); return false">About Us</a>
             <a href="#services" onclick="go('services'); return false">Services</a>
+            <a href="#schedule" onclick="go('schedule'); return false">Schedule</a>
             <a href="#contact" onclick="go('contact'); return false">Contact</a>
 
             <a
@@ -381,6 +382,30 @@
         </section>
 
 
+        <!-- CLINIC SCHEDULE SECTION -->
+        <section id="schedule" class="section schedule-section">
+            <div class="section-kicker">CLINIC HOURS</div>
+            <div class="section-heading">
+                <h2>Weekly <em>Schedule</em></h2>
+                <p>Appointment times are shown from the clinic's configured schedule.</p>
+            </div>
+            <div class="schedule-table-wrap">
+                <table class="schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Clinic Hours</th>
+                            <th>Available Slots</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clinicScheduleRows">
+                        <tr><td colspan="3" class="empty">Loading clinic schedule...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+
         <!-- CONTACT SECTION -->
         <section id="contact" class="section contact-section">
 
@@ -498,9 +523,9 @@
                     <div>
                         <small>OPERATING HOURS</small>
 
-                        <b>Monday – Friday · 8:00 AM – 5:00 PM</b>
+                        <b>Monday – Sunday</b>
 
-                        <p>Lunch break: 11:00 AM – 1:00 PM</p>
+                        <p>See the weekly schedule above for daily hours and slots.</p>
                     </div>
 
                 </div>

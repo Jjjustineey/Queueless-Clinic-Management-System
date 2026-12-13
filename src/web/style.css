@@ -18,6 +18,14 @@
 .btn-cancel-appointment{background:#fff0ed;color:#ad5d54;border:1px solid #f5dcd7}
 .btn-cancel-appointment:hover{background:#fbe2dd}
 @media(max-width:1000px){.queue-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.schedule-section{background:#f6faf7}
+.schedule-table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.schedule-table{width:100%;border-collapse:collapse;min-width:620px}
+.schedule-table th,.schedule-table td{padding:18px 22px;text-align:left;border-bottom:1px solid var(--line)}
+.schedule-table th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#78918a}
+.schedule-table td{font-size:12px;color:#526d67}
+.schedule-table tbody tr:last-child td{border-bottom:0}
+.schedule-table tbody tr:hover{background:#f7fbf8}
 @media(max-width:420px){.queue-metrics{grid-template-columns:1fr 1fr;gap:8px}.queue-metrics .metric{padding:13px;min-height:112px}.queue-metrics .metric b{font-size:19px}.metric-note{font-size:9px}.queue-reminder{padding:15px}}
 
 /* QueueLess visual refresh */

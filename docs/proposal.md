@@ -41,7 +41,7 @@ A normal appointment begins in *Waiting*. When the doctor starts the consultatio
 Reassignment is not a general queue action. It is allowed only after the source appointment is *Cancelled* or *No-Show*. Staff then assigns the released slot to a walk-in patient. The system creates a new walk-in queue record and preserves the original appointment record for history. Waiting, Checking, and Completed appointments cannot be reassigned.
 
 ## 8. Clinic Schedule
-The prototype enforces Monday to Friday, 8:00 AM to 5:00 PM, with lunch break from 11:00 AM to 1:00 PM. One-hour appointment starts are 8:00, 9:00, and 10:00 AM, and 1:00, 2:00, 3:00, and 4:00 PM. Weekend, lunch, and out-of-hours appointments are rejected.
+The prototype enforces Monday to Friday, 8:00 AM to 5:00 PM, with a lunch break from 12:00 PM to 1:00 PM. Saturday and Sunday operate from 8:00 AM to 12:00 PM. One-hour appointment starts are 8:00, 9:00, 10:00, and 11:00 AM; weekdays also offer 1:00, 2:00, 3:00, and 4:00 PM. Lunch, past dates, and out-of-hours appointments are rejected.
 
 ## 9. Technology Architecture
 - Frontend: HTML5, CSS3, JavaScript.

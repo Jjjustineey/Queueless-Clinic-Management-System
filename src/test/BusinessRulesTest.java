@@ -72,8 +72,8 @@ public class BusinessRulesTest {
         check("Standard schedule permits slots ending exactly at lunch and after lunch",
                 standard.isAvailable(monday, LocalTime.of(10, 0))
                         && standard.isAvailable(monday, LocalTime.of(13, 0)));
-        check("Standard schedule rejects slots overlapping lunch",
-                !standard.isAvailable(monday, LocalTime.of(11, 0))
+        check("Standard schedule permits the last pre-lunch slot and rejects lunch",
+                standard.isAvailable(monday, LocalTime.of(11, 0))
                         && !standard.isAvailable(monday, LocalTime.of(12, 0)));
         check("Standard schedule rejects weekends, past dates, and null slot values",
                 !standard.isAvailable(next(DayOfWeek.SATURDAY), LocalTime.of(8, 0))

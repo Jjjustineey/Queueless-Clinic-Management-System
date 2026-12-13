@@ -10,7 +10,7 @@ public final class WeeklyClinicSchedule implements AppointmentSlotPolicy {
     private final List<ClinicScheduleInfo> scheduleInformation;
 
     public WeeklyClinicSchedule() {
-        ClinicSchedule weekdays = new ClinicSchedule();
+        ClinicSchedule weekdays = new ExtendedHoursClinicSchedule();
         ClinicSchedule saturday = new SaturdayClinicSchedule();
         ClinicSchedule sunday = new SundayClinicSchedule();
         policies = List.of(weekdays, saturday, sunday);

@@ -145,10 +145,11 @@ public final class ClinicSwingFrame extends JFrame {
     private void runMainFlow() {
         try {
             application.run();
+            String result = application.getMainFlowResult();
             refreshRecords();
             JOptionPane.showMessageDialog(
                     this,
-                    "Main clinic flow completed successfully.",
+                    result,
                     "Success",
                     JOptionPane.INFORMATION_MESSAGE);
             setStatus("Main clinic flow completed successfully.");

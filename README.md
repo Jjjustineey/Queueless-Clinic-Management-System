@@ -8,12 +8,12 @@ QueueLess is a web-based patient registration, appointment booking, and queue ma
 |---|---|---|
 | Fatima Gicanal | Project Manager | Assigned `ClinicWorkflow`, `User`, and `UserRole`; fixed integration defects and supported validation, dry-runs, demo planning, and rehearsal. Also updated `ClinicSchedule`, `Main`, browser integration, and tests. |
 | Lordilyn Gimena | Lead Developer | `ClinicConsole`, `MedicalService`, and `ClinicSchedule`; led type/polymorphism design, policy extension, integration of member classes, and final compile/run check. Also contributed `AppointmentSlotPolicy`, `QueuePriorityPolicy`, and `SundayClinicSchedule`. |
-| Jastine Pernito | Frontend Developer | Assigned `Patient` and `PatientRecord`; built the main flow and staff view and contributed the browser UI in `index.html`, `app.js`, and `style.css`. The optional Swing stretch is not in the current source. |
+| Jastine Pernito | Frontend Developer | GitHub: `Jjjustineey`; Gmail: `pernitojastine07@gmail.com`. Assigned `Patient` and `PatientRecord`; built the main flow and staff view and contributed the browser UI and Swing result presentation. |
 | Carla Jane Dioquino | Backend Developer | Assigned `Main`, `Appointment`, and `AppointmentStatus`; implemented model validation, patient types/factory, appointment policies, queue capacity, exceptions, and backend storage, security, sessions, audit, backup, notification, and wait-time services. Key classes: `PatientFactory`, `AppointmentSlotPolicies`, `WeeklyClinicSchedule`, `SQLiteDocumentRepository`, `CsvDataStorage`. |
 | Gille Ann Gidoc | Documentation | Assigned `ClinicStaff` and `Doctor`; maintained documentation and validation rules, updated class/sequence diagrams, completed UML diagrams, and prepared this README. |
-| Jamaica Dedase | QA / Tester | Assigned `QueueEntry` and `QueueStatus`; tested invalid inputs, patient types, policies, and the full flow and recorded results/defects. Test classes: `BusinessRulesTest`, `ClinicSystemTest`, `CoreClassesTest`, `TestOnlyAppointmentSlotPolicy`, `ValidationTest`, `CsvDataStorageTest`, `ScheduleIntegrationTest`, `ShouldRequirementsTest`. |
+| Jamaica Dedase | QA / Tester | GitHub: `dedasejamaica5-crypto`; Gmail: `dedasejamaica5@gmail.com`. Assigned `QueueEntry` and `QueueStatus`; tested invalid inputs, patient types, policies, and the full flow and recorded results/defects. Test classes: `BusinessRulesTest`, `ClinicSystemTest`, `CoreClassesTest`, `TestOnlyAppointmentSlotPolicy`, `ValidationTest`, `CsvDataStorageTest`, `ScheduleIntegrationTest`, `ShouldRequirementsTest`. |
 
-Assignments reflect the task list, ownership record, repository history, and implemented source. Feature contributors also added focused tests; the Swing GUI stretch is not included in the current source.
+Assignments reflect the task list, ownership record, repository history, and implemented source. Feature contributors also added focused tests. The Swing GUI is implemented for Task 6.08 and uses the shared `ClinicWorkflow` application class.
 
 ## Technologies
 

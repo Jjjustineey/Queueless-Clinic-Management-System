@@ -25,7 +25,10 @@ public class ClinicConsole {
             String choice = scanner.nextLine().trim();
             try {
                 switch (choice) {
-                    case "1" -> app.run();
+                    case "1" -> {
+                        app.run();
+                        System.out.println(app.getMainFlowResult());
+                    }
                     case "2" -> System.out.println(app.staffView());
                     case "3" -> System.out.println(app.callNext());
                     case "4" -> System.out.println(app.completeConsultation());

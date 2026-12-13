@@ -15,13 +15,13 @@ public class ClinicWorkflow {
     private MedicalService medicalService;
     private AppointmentSlotPolicy appointmentSlotPolicy;
     private boolean started;
+    private String mainFlowResult;
 
     public void run() {
         if (started) {
             throw new IllegalStateException("The clinic flow is already running. Use Staff View to check its status.");
         }
 
-        System.out.println("\n===== CLINIC MAIN FLOW =====");
         Patient[] patientTypes = {
             PatientFactory.create("P001", "Juan Dela Cruz", "juan",
                     "juan@example.com", "09123456789", "demo-password-hash",
@@ -40,17 +40,7 @@ public class ClinicWorkflow {
                     "Patient profile", "Legal Guardian")
         };
 
-        for (Patient patientType : patientTypes) {
-            QueuePriorityPolicy priorityPolicy = patientType;
-            System.out.println("Patient type: " + patientType.getCategory()
-                    + " | queue priority: " + priorityPolicy.getQueuePriority());
-        }
-
         patient = patientTypes[0];
-        User patientAccount = patient;
-        System.out.println("\nRegistered account: " + patientAccount.getFullName()
-                + " | role: " + patientAccount.getRole());
-
         clinicStaff = new ClinicStaff(
                 "ST001", "Pat Staff", "pat.staff", "staff@example.com",
                 "09123456784", "demo-password-hash", "STAFF001");
@@ -77,15 +67,26 @@ public class ClinicWorkflow {
         appointment.assignQueueEntry(queueEntry);
         patient.addQueueEntry(queueEntry);
         started = true;
-
-        System.out.println("Appointment booked for " + patient.getFullName()
-                + " with " + doctor.getFullName() + ".");
-        System.out.println("Service: " + medicalService.getName()
+        mainFlowResult = "===== CLINIC MAIN FLOW =====\n"
+                + "Registered account: " + patient.getFullName()
+                + " | role: " + patient.getRole() + "\n"
+                + "Patient category: " + patient.getCategory() + "\n"
+                + "Appointment: " + appointment.getAppointmentId()
+                + " | service: " + medicalService.getName()
+                + " | doctor: " + doctor.getFullName()
                 + " | date: " + slot.date()
-                + " | time: " + slot.time());
-        System.out.println("Queue entry Q" + queueEntry.getQueueNumber()
-                + " created with status " + queueEntry.getStatus() + ".");
-        System.out.println("Main flow ready for staff processing.");
+                + " | time: " + slot.time()
+                + " | status: " + appointment.getStatus() + "\n"
+                + "Queue: Q" + queueEntry.getQueueNumber()
+                + " | status: " + queueEntry.getStatus()
+                + "\nMain flow ready for staff processing.";
+    }
+
+    public String getMainFlowResult() {
+        if (!started || mainFlowResult == null) {
+            throw new IllegalStateException("No clinic records are loaded. Run the main flow first.");
+        }
+        return mainFlowResult;
     }
 
     public String staffView() {

@@ -537,6 +537,43 @@ public class Main {
         }
     }
 
+    static List<Object> scheduleResponse() {
+        List<Object> response = new ArrayList<>();
+        for (ClinicScheduleInfo schedule : APPOINTMENT_SLOT_POLICY.scheduleInformation()) {
+            response.add(obj(
+                    "day", schedule.day().getDisplayName(
+                            java.time.format.TextStyle.FULL, Locale.ENGLISH
+                    ),
+                    "hours", formatHours(schedule.openingTime(), schedule.closingTime()),
+                    "lunchBreak", schedule.closingTime().isAfter(
+                            LocalTime.parse(schedule.lunchBreak().split("-")[0].trim())
+                    )
+                            ? formatLunchBreak(schedule.lunchBreak())
+                            : null,
+                    "slots", schedule.availableSlots().stream()
+                            .map(Main::formatTime)
+                            .toList(),
+                    "slotValues", schedule.availableSlots().stream()
+                            .map(LocalTime::toString)
+                            .toList()
+            ));
+        }
+        return response;
+    }
+
+    static String formatHours(LocalTime opening, LocalTime closing) {
+        return formatTime(opening) + " – " + formatTime(closing);
+    }
+
+    static String formatLunchBreak(String lunchBreak) {
+        String[] parts = lunchBreak.split("-");
+        return formatHours(LocalTime.parse(parts[0].trim()), LocalTime.parse(parts[1].trim()));
+    }
+
+    static String formatTime(LocalTime time) {
+        return time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH));
+    }
+
     static synchronized void handle(HttpExchange x) throws IOException {
         String path = x.getRequestURI().getPath();
         String method = x.getRequestMethod();
@@ -602,6 +639,7 @@ public class Main {
                     || (path.equals("/api/auth/me") && !method.equals("GET"))
                     || (path.equals("/api/auth/forgot") && !method.equals("POST"))
                     || (path.equals("/api/auth/reset") && !method.equals("POST"))
+                    || (path.equals("/api/schedules") && !method.equals("GET"))
                     || (
                         path.equals("/api/patient/profile")
                         && !List.of("GET", "POST").contains(method)
@@ -640,6 +678,11 @@ public class Main {
                     )
                 ) {
                     send(x, 405, obj("error", "Method not allowed."));
+                    return;
+                }
+
+                if (path.equals("/api/schedules") && method.equals("GET")) {
+                    send(x, 200, obj("schedules", scheduleResponse()));
                     return;
                 }
 

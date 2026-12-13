@@ -2,6 +2,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 public class ClinicSchedule implements AppointmentSlotPolicy {
@@ -15,7 +16,7 @@ public class ClinicSchedule implements AppointmentSlotPolicy {
     public ClinicSchedule() {
         this("Monday-Friday", EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                 LocalTime.of(8, 0), LocalTime.of(17, 0),
-                "11:00-13:00", "08:00,09:00,10:00,13:00,14:00,15:00,16:00");
+                "12:00-13:00", "08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00");
     }
 
     public ClinicSchedule(String operatingDays, LocalTime openingTime,
@@ -48,6 +49,19 @@ public class ClinicSchedule implements AppointmentSlotPolicy {
     public LocalTime getClosingTime() { return closingTime; }
     public String getLunchBreak() { return lunchBreak; }
     public String getAvailableSlots() { return availableSlots; }
+
+    public ClinicScheduleInfo scheduleInformation(DayOfWeek day) {
+        if (!operatingDayValues.contains(day)) {
+            throw new IllegalArgumentException("The schedule does not operate on " + day);
+        }
+        List<LocalTime> slots = new java.util.ArrayList<>();
+        for (String slot : availableSlots.split(",")) {
+            slots.add(LocalTime.parse(slot.trim()));
+        }
+        return new ClinicScheduleInfo(
+                day, openingTime, closingTime, lunchBreak, slots
+        );
+    }
 
     @Override
     public boolean isAvailable(LocalDate date, LocalTime time) {

@@ -5,7 +5,7 @@ public final class AppointmentSlotPolicies {
     private AppointmentSlotPolicies() { }
 
     public static AppointmentSlotPolicy createConfigured() {
-        String implementation = System.getProperty(POLICY_PROPERTY, ClinicSchedule.class.getName());
+        String implementation = System.getProperty(POLICY_PROPERTY, WeeklyClinicSchedule.class.getName());
         try {
             Class<?> policyClass = Class.forName(implementation);
             Object policy = policyClass.getDeclaredConstructor().newInstance();

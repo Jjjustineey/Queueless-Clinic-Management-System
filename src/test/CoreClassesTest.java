@@ -40,10 +40,16 @@ public class CoreClassesTest {
         return new ClinicSchedule();
     }
 
+    private static LocalDate nextDate(java.time.DayOfWeek day) {
+        LocalDate date = LocalDate.now().plusDays(1);
+        while (date.getDayOfWeek() != day) date = date.plusDays(1);
+        return date;
+    }
+
     private static Appointment appointment(Patient patient) {
         return new Appointment("a1", patient,
                 new MedicalService("s1", "General Consultation", "General care"),
-                schedule(), LocalDate.of(2027, 1, 4), LocalTime.of(8, 0), false);
+                schedule(), nextDate(java.time.DayOfWeek.MONDAY), LocalTime.of(8, 0), false);
     }
 
     private static void testUser() {
@@ -86,10 +92,14 @@ public class CoreClassesTest {
 
     private static void testClinicSchedule() {
         AppointmentSlotPolicy schedule = schedule();
+        LocalDate monday = nextDate(java.time.DayOfWeek.MONDAY);
+        LocalDate saturday = nextDate(java.time.DayOfWeek.SATURDAY);
         check("ClinicSchedule accepts configured weekday slot",
-                schedule.isAvailable(LocalDate.of(2027, 1, 4), LocalTime.of(8, 0))
-                && !schedule.isAvailable(LocalDate.of(2026, 11, 28), LocalTime.of(8, 0))
-                && schedule.isAvailable(LocalDate.of(2027, 1, 4), LocalTime.of(13, 0)));
+                schedule.isAvailable(monday, LocalTime.of(8, 0))
+                && !schedule.isAvailable(saturday, LocalTime.of(8, 0))
+                && schedule.isAvailable(monday, LocalTime.of(11, 0)));
+        check("ClinicSchedule rejects past dates",
+                !schedule.isAvailable(LocalDate.now().minusDays(1), LocalTime.of(8, 0)));
         expectThrows("ClinicSchedule rejects invalid clinic hours", IllegalArgumentException.class,
                 () -> new ClinicSchedule("Weekdays", LocalTime.of(17, 0),
                         LocalTime.of(8, 0), "12:00-13:00", "09:00"));
@@ -129,7 +139,7 @@ public class CoreClassesTest {
         check("Appointment starts upcoming at a valid slot and can be assigned a doctor",
                 appointment.getStatus() == AppointmentStatus.UPCOMING
                 && appointment.getPatient() == patient
-                && appointment.getDate().equals(LocalDate.of(2027, 1, 4)));
+                && appointment.getDate().equals(nextDate(java.time.DayOfWeek.MONDAY)));
         Doctor doctor = new Doctor("d1", "Dr. Lee", "lee", "lee@example.com",
                 "09170000001", "hash", "staff1", "doctor1");
         appointment.assignDoctor(doctor);
@@ -142,7 +152,7 @@ public class CoreClassesTest {
                         AppointmentStatus.UPCOMING, false));
         expectThrows("Appointment rejects unavailable schedule slot", IllegalArgumentException.class,
                 () -> new Appointment("a3", patient, null, schedule(),
-                        LocalDate.of(2027, 1, 4), LocalTime.of(12, 0), false));
+                        nextDate(java.time.DayOfWeek.MONDAY), LocalTime.of(12, 0), false));
         expectThrows("Appointment rejects null doctor", NullPointerException.class,
                 () -> appointment.assignDoctor(null));
 

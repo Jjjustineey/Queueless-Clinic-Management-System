@@ -6,6 +6,11 @@ import java.time.LocalDate;
  */
 public class ClinicSystemTest {
     private static int passed = 0, failed = 0;
+    private static String nextDate(java.time.DayOfWeek day) {
+        java.time.LocalDate date = java.time.LocalDate.now().plusDays(1);
+        while (date.getDayOfWeek() != day) date = date.plusDays(1);
+        return date.toString();
+    }
     private static void check(String name, boolean condition) {
         if (condition) { passed++; System.out.println("PASS: " + name); }
         else { failed++; System.out.println("FAIL: " + name); }
@@ -27,22 +32,30 @@ public class ClinicSystemTest {
                 && !Main.admin(Main.obj("role", "doctor"))
                 && !Main.admin(Main.obj("role", "staff")));
         // Weekday/date checks
-        check("Monday date accepted for a slot", Main.validSlot("2027-01-04", "08:00"));
-        check("Friday date accepted for a slot", Main.validSlot("2027-01-08", "16:00"));
-        check("Past weekday date rejected",
-                !Main.validSlot(LocalDate.now().minusDays(1).toString(), "08:00"));
-        check("Saturday rejected", !Main.validSlot("2026-11-28", "08:00"));
-        check("Sunday rejected", !Main.validSlot("2026-11-29", "08:00"));
+        String monday = nextDate(java.time.DayOfWeek.MONDAY);
+        String friday = nextDate(java.time.DayOfWeek.FRIDAY);
+        String saturday = nextDate(java.time.DayOfWeek.SATURDAY);
+        String sunday = nextDate(java.time.DayOfWeek.SUNDAY);
+        check("Monday date accepted for a slot", Main.validSlot(monday, "08:00"));
+        check("Friday date accepted for a slot", Main.validSlot(friday, "16:00"));
+        check("Saturday schedule is recognized", Main.validSlot(saturday, "08:00"));
+        check("Sunday schedule is recognized", Main.validSlot(sunday, "08:00"));
+        check("Saturday valid slot accepted", Main.validSlot(saturday, "11:00"));
+        check("Sunday valid slot accepted", Main.validSlot(sunday, "11:00"));
+        check("Saturday invalid slot rejected", !Main.validSlot(saturday, "12:00"));
+        check("Sunday invalid slot rejected", !Main.validSlot(sunday, "12:00"));
+        check("Past date rejected", !Main.validSlot(
+                java.time.LocalDate.now().minusDays(1).toString(), "08:00"));
         check("Malformed date rejected", !Main.validSlot("not-a-date", "08:00"));
 
         // Clinic schedule checks: only listed hourly start times are permitted.
-        String[] allowed = {"08:00", "09:00", "10:00", "13:00", "14:00", "15:00", "16:00"};
-        for (String time : allowed) check("Allowed appointment time " + time, Main.validSlot("2027-01-04", time));
-        check("11:00 lunch-period slot rejected", !Main.validSlot("2027-01-04", "11:00"));
-        check("12:00 lunch slot rejected", !Main.validSlot("2027-01-04", "12:00"));
-        check("12:30 lunch time rejected", !Main.validSlot("2027-01-04", "12:30"));
-        check("17:00 outside appointment start times rejected", !Main.validSlot("2027-01-04", "17:00"));
-        check("Minutes not on an hourly slot rejected", !Main.validSlot("2027-01-04", "08:30"));
+        String[] allowed = {"08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"};
+        for (String time : allowed) check("Allowed appointment time " + time, Main.validSlot(monday, time));
+        check("11:00 morning slot accepted", Main.validSlot(monday, "11:00"));
+        check("12:00 lunch slot rejected", !Main.validSlot(monday, "12:00"));
+        check("12:30 lunch time rejected", !Main.validSlot(monday, "12:30"));
+        check("17:00 outside appointment start times rejected", !Main.validSlot(monday, "17:00"));
+        check("Minutes not on an hourly slot rejected", !Main.validSlot(monday, "08:30"));
 
         // Password hashes use a random salt, so verify passwords instead of
         // expecting repeated hashes to have the same text.

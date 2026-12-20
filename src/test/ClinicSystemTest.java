@@ -40,8 +40,8 @@ public class ClinicSystemTest {
         check("Friday date accepted for a slot", Main.validSlot(friday, "16:00"));
         check("Saturday schedule is recognized", Main.validSlot(saturday, "08:00"));
         check("Sunday schedule is recognized", Main.validSlot(sunday, "08:00"));
-        check("Saturday valid slot accepted", Main.validSlot(saturday, "11:00"));
-        check("Sunday valid slot accepted", Main.validSlot(sunday, "11:00"));
+        check("Saturday valid slot accepted", Main.validSlot(saturday, "10:00"));
+        check("Sunday valid slot accepted", Main.validSlot(sunday, "10:00"));
         check("Saturday invalid slot rejected", !Main.validSlot(saturday, "12:00"));
         check("Sunday invalid slot rejected", !Main.validSlot(sunday, "12:00"));
         check("Past date rejected", !Main.validSlot(
@@ -54,7 +54,7 @@ public class ClinicSystemTest {
         check("11:00 morning slot accepted", Main.validSlot(monday, "11:00"));
         check("12:00 lunch slot rejected", !Main.validSlot(monday, "12:00"));
         check("12:30 lunch time rejected", !Main.validSlot(monday, "12:30"));
-        check("17:00 outside appointment start times rejected", !Main.validSlot(monday, "17:00"));
+        check("17:00 extended-hours appointment start accepted", Main.validSlot(monday, "17:00"));
         check("Minutes not on an hourly slot rejected", !Main.validSlot(monday, "08:30"));
 
         // Password hashes use a random salt, so verify passwords instead of

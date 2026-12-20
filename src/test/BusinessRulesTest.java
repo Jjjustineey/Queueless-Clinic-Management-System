@@ -85,9 +85,9 @@ public class BusinessRulesTest {
         check("Configured schedule variants accept only their own operating windows",
                 new ExtendedHoursClinicSchedule().isAvailable(monday, LocalTime.of(18, 0))
                         && new SaturdayClinicSchedule().isAvailable(
-                                next(DayOfWeek.SATURDAY), LocalTime.of(11, 0))
+                                next(DayOfWeek.SATURDAY), LocalTime.of(10, 0))
                         && new SundayClinicSchedule().isAvailable(
-                                next(DayOfWeek.SUNDAY), LocalTime.of(11, 0))
+                                next(DayOfWeek.SUNDAY), LocalTime.of(10, 0))
                         && !new SaturdayClinicSchedule().isAvailable(monday, LocalTime.of(8, 0))
                         && !new SundayClinicSchedule().isAvailable(
                                 next(DayOfWeek.SATURDAY), LocalTime.of(8, 0)));

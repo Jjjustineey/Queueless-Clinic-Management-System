@@ -17,14 +17,14 @@ Assignments reflect the task list, ownership record, repository history, and imp
 
 ## Technologies
 
-- Java (JDK 11 or later) and the built-in Java HTTP server
+- Java (JDK 17 or later) and the built-in Java HTTP server
 - HTML, CSS, and JavaScript
 - SQLite through JDBC; bundled SQLite JDBC, SLF4J, and jbcrypt libraries in `lib\`
 - CSV files for patient, appointment, and queue data exports
 
 ## Run on Windows
 
-1. Install a JDK (version 11 or later) and Visual Studio Code.
+1. Install a JDK (version 17 or later) and Visual Studio Code.
 2. In VS Code, choose **File > Open Folder...** and select the project root (the folder containing this README). Choose **Terminal > New Terminal**; commands below assume the terminal is at the project root.
 3. Check that both the Java runtime and compiler are available:
 

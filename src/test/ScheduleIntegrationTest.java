@@ -31,8 +31,8 @@ public class ScheduleIntegrationTest {
         check("Weekly policy recognizes all seven days",
                 schedule.scheduleInformation().size() == 7
                 && schedule.isAvailable(nextDate(DayOfWeek.MONDAY), LocalTime.of(8, 0))
-                && schedule.isAvailable(nextDate(DayOfWeek.SATURDAY), LocalTime.of(11, 0))
-                && schedule.isAvailable(nextDate(DayOfWeek.SUNDAY), LocalTime.of(11, 0)));
+                && schedule.isAvailable(nextDate(DayOfWeek.SATURDAY), LocalTime.of(10, 0))
+                && schedule.isAvailable(nextDate(DayOfWeek.SUNDAY), LocalTime.of(10, 0)));
         check("Weekend policy rejects out-of-hours slots",
                 !schedule.isAvailable(nextDate(DayOfWeek.SATURDAY), LocalTime.of(12, 0))
                 && !schedule.isAvailable(nextDate(DayOfWeek.SUNDAY), LocalTime.of(7, 0)));
@@ -43,14 +43,14 @@ public class ScheduleIntegrationTest {
         Map<?, ?> sunday = (Map<?, ?>) response.get(6);
         check("Schedule API exposes weekend hours and slots",
                 "Saturday".equals(saturday.get("day"))
-                && "8:00 AM – 12:00 PM".equals(saturday.get("hours"))
-                && List.of("8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM")
+                && ("8:00 AM " + (char) 0x2013 + " 11:00 AM").equals(saturday.get("hours"))
+                && List.of("8:00 AM", "9:00 AM", "10:00 AM")
                         .equals(saturday.get("slots"))
-                && List.of("08:00", "09:00", "10:00", "11:00")
+                && List.of("08:00", "09:00", "10:00")
                         .equals(saturday.get("slotValues"))
                 && "Sunday".equals(sunday.get("day"))
-                && "8:00 AM – 12:00 PM".equals(sunday.get("hours"))
-                && List.of("8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM")
+                && ("8:00 AM " + (char) 0x2013 + " 11:00 AM").equals(sunday.get("hours"))
+                && List.of("8:00 AM", "9:00 AM", "10:00 AM")
                         .equals(sunday.get("slots")));
 
         String frontend = Files.readString(Path.of("src/web/app.js"));

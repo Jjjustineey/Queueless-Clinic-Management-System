@@ -7,7 +7,7 @@ Verify that the existing Queueless Clinic Management System can be freshly clone
 ## Repository
 
 - GitHub: https://github.com/Jjjustineey/Queueless-Clinic-Management-System.git
-- Fresh clone commit checked: `f5292283cd1555301cd7ea8751e860bc03484d25`
+- Fresh clone of current GitHub `main` checked: `e6f48b07f258b6c5cad8cd7a8d52f1f5afe6f058`
 - Clone completed in a separate disposable directory inside the workspace. The clone initially contained 71 tracked `.class` files in `out`; those were removed before compilation.
 - Required Java sources, web assets (`src/web`), and the three bundled libraries (`jbcrypt`, `slf4j-api`, and `sqlite-jdbc`) were present.
 
